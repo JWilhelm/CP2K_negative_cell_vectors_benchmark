@@ -32,7 +32,7 @@ PBE, GTH pseudopotentials (`POTENTIAL_UZH`), TZVP-MOLOPT-PBE-GTH basis sets (`BA
 | Hartree-Fock stress | H2O, periodic, A, B and C negative | stress up to 0.033 bar different (screening) | up to 0.003 bar, as for C negative |
 | implicit Poisson solver with Dirichlet regions | Ar | energy up to 0.19 meV different (regions mirrored), no warning | stops with a clear message |
 | implicit Poisson solver with a dielectric constant of 78 (finite-difference gradients) | H2O | energy wrong by 7.7 eV (C negative) and 50 eV (A, B and C negative), no warning | 0.00001 |
-| SCCS solvation, gradients CD5 | H2O | energy wrong by 117 eV (A, B and C negative); no energy with C negative | 0.0008 |
+| SCCS solvation, gradients CD5 | H2O | energy wrong by 117 eV (A, B and C negative); SCF diverges with C negative (stopped by hand) | 0.0008 |
 | implicit Poisson solver, periodic | Ar | 0.00001 meV | 0.00001 |
 | active space, PERIODICITY 0 0 0 | H2O | stops: failed assertion | 0.003 (`active0d`: positive vectors take the fast grid routine) |
 | QM/MM with a periodic MM cell | three regtest inputs, vectors of the MM cell negative | stops: "QM cell and MM cell differ in size" | below 0.000001 |
