@@ -9,5 +9,5 @@ for i,(n,e,c) in enumerate(B):
     ax.text(i,y-.1 if y<-.1 else .1,("%.3f"%y).replace("-","−"),ha="center",va="top" if y<-.1 else "bottom",bbox=dict(facecolor="white",edgecolor="none",pad=1))
 ax.axhline(0,color="k",lw=.8); ax.set_xticks(range(3),[b[0] for b in B]); ax.set_ylim(-3,1); ax.set_xlim(-.5,2.5)
 ax.yaxis.set_major_locator(MultipleLocator(1)); ax.set_ylabel("Total energy per MoS₂ relative\nto the rectangular cell (eV)")
-ax.set_title("MoS₂ monolayer, external potential 1 eV · sin(2π$y$/$L$)",fontsize=9)
+ax.set_title("MoS₂ monolayer, external potential 1 eV · sin(2π$y$/$L$),\n$L$: lattice period along y",fontsize=9)
 ax.grid(True,color="0.85",lw=.5); ax.set_axisbelow(True); fig.tight_layout(); fig.savefig("mos2_external_potential.png",dpi=250)

@@ -8,7 +8,7 @@ Total energy of a MoS₂ monolayer (PBE, 8x8 k-points in the hexagonal cell) in 
 
 ## Folders
 
-- `inputs/`: all inputs. `cp2k_master/`: outputs of the CP2K master, commit 078098e758 (examples only). `first_version/`: outputs with the first commit of the pull request. `this_pull_request/`: outputs with both commits (`second_commit.diff`; its last change after these runs is a comment and a tolerance).
+- `inputs/`: all inputs. `cp2k_master/`: outputs of the CP2K master, commit 078098e758 (examples only). `first_version/`: outputs with the first commit of the pull request. `this_pull_request/`: outputs with both commits (`second_commit.diff`). After the pull request was put on the CP2K master of 31 December 2026 (d5b82c1518), 59 of these inputs were repeated: the energies agree within 0.0003 meV.
 - `regtests/`: output of the regtests of the affected directories.
 - `scaling/`: H₂O, 9 Å, 600 Ry, SCCS with `CD5`, on 1, 4 and 16 cores: 59.1 / 28.9 / 11.9 s before, 57.8 / 27.3 / 12.3 s after.
 
