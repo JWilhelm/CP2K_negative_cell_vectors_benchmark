@@ -1,3 +1,94 @@
+diff --git a/src/bandstructure/gw_ri_rs_gamma_q0_corr_kernels.F b/src/bandstructure/gw_ri_rs_gamma_q0_corr_kernels.F
+index aa8b02c..9cb98fc 100644
+--- a/src/bandstructure/gw_ri_rs_gamma_q0_corr_kernels.F
++++ b/src/bandstructure/gw_ri_rs_gamma_q0_corr_kernels.F
+@@ -969,7 +969,7 @@ CONTAINS
+ 
+       n_atom = SIZE(particles)
+       CALL q0_corr_slab_axes(cell%perd, i_par, i_normal)
+-      l_z = cell%hmat(i_normal, i_normal)
++      l_z = ABS(cell%hmat(i_normal, i_normal))
+       DO iatom = 1, n_atom
+          d = particles(iatom)%r(i_normal) - particles(1)%r(i_normal)
+          IF (l_z > 0.0_dp) d = d - l_z*ANINT(d/l_z)
+diff --git a/src/bandstructure/post_scf_bandstructure_utils.F b/src/bandstructure/post_scf_bandstructure_utils.F
+index f2ed4aa..461d76d 100644
+--- a/src/bandstructure/post_scf_bandstructure_utils.F
++++ b/src/bandstructure/post_scf_bandstructure_utils.F
+@@ -2601,7 +2601,7 @@ CONTAINS
+                        "Please choose a cell that has 90° angles to the z-direction.")
+       END IF
+       ! for integration, we need the dz and the conversion from H -> eV and a_Bohr -> Å
+-      bs_env%unit_ldos_int_z_inv_Ang2_eV = bs_env%hmat(3, 3)/REAL(n_z, KIND=dp)/evolt/angstrom**2
++      bs_env%unit_ldos_int_z_inv_Ang2_eV = ABS(bs_env%hmat(3, 3))/REAL(n_z, KIND=dp)/evolt/angstrom**2
+ 
+       ! one LDOS summed over all k points and both spin channels
+       IF (.NOT. ALLOCATED(LDOS_2d)) THEN
+diff --git a/src/cp_ddapc_forces.F b/src/cp_ddapc_forces.F
+index c4bdb4e..2507fa1 100644
+--- a/src/cp_ddapc_forces.F
++++ b/src/cp_ddapc_forces.F
+@@ -123,7 +123,7 @@ CONTAINS
+       tol1 = SQRT(-LOG(eps*rcut*(2.0_dp*tol*alpha)**2))
+       IF (cell%orthorhombic) THEN
+          DO idim = 1, 3
+-            gmax(idim) = NINT(0.25_dp + cell%hmat(idim, idim)*alpha*tol1/pi)
++            gmax(idim) = NINT(0.25_dp + ABS(cell%hmat(idim, idim))*alpha*tol1/pi)
+          END DO
+       ELSE
+          DO idim = 1, 3
+diff --git a/src/cp_ddapc_methods.F b/src/cp_ddapc_methods.F
+index 1078405..3a1371f 100644
+--- a/src/cp_ddapc_methods.F
++++ b/src/cp_ddapc_methods.F
+@@ -673,7 +673,7 @@ CONTAINS
+       tol1 = SQRT(-LOG(eps*rcut*(2.0_dp*tol*alpha)**2))
+       IF (cell%orthorhombic) THEN
+          DO iaxis = 1, 3
+-            gmax(iaxis) = NINT(0.25_dp + cell%hmat(iaxis, iaxis)*alpha*tol1/pi)
++            gmax(iaxis) = NINT(0.25_dp + ABS(cell%hmat(iaxis, iaxis))*alpha*tol1/pi)
+          END DO
+       ELSE
+          DO iaxis = 1, 3
+diff --git a/src/cp_ddapc_types.F b/src/cp_ddapc_types.F
+index 0387978..b5c3be7 100644
+--- a/src/cp_ddapc_types.F
++++ b/src/cp_ddapc_types.F
+@@ -364,7 +364,7 @@ CONTAINS
+                                                             galpha, gsq, gsqi, rcut, tol, tol1
+ 
+       deth = ABS(det_3x3(hmat))
+-      rcut = MIN(hmat(1, 1), hmat(2, 2), hmat(3, 3))/2.0_dp
++      rcut = MIN(ABS(hmat(1, 1)), ABS(hmat(2, 2)), ABS(hmat(3, 3)))/2.0_dp
+       CALL section_vals_val_get(multipole_section, "RCUT", n_rep_val=n_rep)
+       IF (n_rep == 1) CALL section_vals_val_get(multipole_section, "RCUT", r_val=rcut)
+       CALL section_vals_val_get(multipole_section, "EWALD_PRECISION", r_val=eps)
+@@ -373,9 +373,9 @@ CONTAINS
+       alpha = SQRT(ABS(LOG(eps*rcut*tol)))/rcut
+       galpha = 1.0_dp/(4.0_dp*alpha*alpha)
+       tol1 = SQRT(-LOG(eps*rcut*(2.0_dp*tol*alpha)**2))
+-      nmax1 = NINT(0.25_dp + hmat(1, 1)*alpha*tol1/pi)
+-      nmax2 = NINT(0.25_dp + hmat(2, 2)*alpha*tol1/pi)
+-      nmax3 = NINT(0.25_dp + hmat(3, 3)*alpha*tol1/pi)
++      nmax1 = NINT(0.25_dp + ABS(hmat(1, 1))*alpha*tol1/pi)
++      nmax2 = NINT(0.25_dp + ABS(hmat(2, 2))*alpha*tol1/pi)
++      nmax3 = NINT(0.25_dp + ABS(hmat(3, 3))*alpha*tol1/pi)
+       fac = 1.e0_dp/deth
+       fvec = 2.0_dp*pi/[hmat(1, 1), hmat(2, 2), hmat(3, 3)]
+       ndim = (nmax1 + 1)*(2*nmax2 + 1)*(2*nmax3 + 1) - 1
+diff --git a/src/grid/Makefile b/src/grid/Makefile
+index e977e89..b108d3e 100644
+--- a/src/grid/Makefile
++++ b/src/grid/Makefile
+@@ -34,7 +34,7 @@ NVCC := $(shell which nvcc)
+ ifneq ($(NVCC),)
+ LIBS += -lcudart -lcuda -lcublas -L${CUDA_PATH}/lib64
+ CFLAGS += -I${CUDA_PATH}/include -D__OFFLOAD_CUDA
+-ALL_OBJECTS += gpu/grid_gpu_task_list.o \
++ALL_OBJECTS += gpu/grid_gpu_context.o \
+         gpu/grid_gpu_collocate.o \
+         gpu/grid_gpu_integrate.o
+ 
 diff --git a/src/grid/gpu/grid_gpu_context.h b/src/grid/gpu/grid_gpu_context.h
 index 43f42bc..f703573 100644
 --- a/src/grid/gpu/grid_gpu_context.h
@@ -30,6 +121,39 @@ index 43f42bc..f703573 100644
    }
  
    inline void copy_to_host(T *data__, offloadStream_t &stream) {
+diff --git a/src/hfx_types.F b/src/hfx_types.F
+index 20c0a62..0a4f3ef 100644
+--- a/src/hfx_types.F
++++ b/src/hfx_types.F
+@@ -2570,7 +2570,7 @@ CONTAINS
+       DO i = 1, SIZE(x_data%neighbor_cells)
+          R_max_stress = MAX(R_max_stress, MAXVAL(ABS(x_data%neighbor_cells(i)%cell_r(:))))
+       END DO
+-      R_max_stress = R_max_stress + ABS(MAXVAL(cell%hmat(:, :)))
++      R_max_stress = R_max_stress + MAXVAL(ABS(cell%hmat(:, :)))
+       x_data%periodic_parameter%R_max_stress = R_max_stress
+       x_data%neighbor_cell_hmat = cell%hmat
+ 
+diff --git a/src/pw/dirichlet_bc_methods.F b/src/pw/dirichlet_bc_methods.F
+index 34daeff..a079d68 100644
+--- a/src/pw/dirichlet_bc_methods.F
++++ b/src/pw/dirichlet_bc_methods.F
+@@ -111,7 +111,6 @@ CONTAINS
+       n_aa_cylindrical = poisson_params%dbc_params%n_aa_cylindrical
+       aa_cylindrical_nsides => poisson_params%dbc_params%aa_cylindrical_nsides
+       pw_grid => pw_pool%pw_grid
+-      CALL setup_grid_axes(pw_grid, x_glbl, y_glbl, z_glbl, x_locl, y_locl, z_locl)
+       n_dbcs = n_aa_planar + n_aa_cuboidal + n_planar + SUM(aa_cylindrical_nsides)
+ 
+       SELECT CASE (poisson_params%ps_implicit_params%boundary_condition)
+@@ -119,6 +118,7 @@ CONTAINS
+          IF (n_dbcs == 0) THEN
+             CPABORT("No Dirichlet region is defined.")
+          END IF
++         CALL setup_grid_axes(pw_grid, x_glbl, y_glbl, z_glbl, x_locl, y_locl, z_locl)
+ 
+          ALLOCATE (dbcs(n_dbcs))
+          IF (unit_nr > 0) THEN
 diff --git a/src/pw/pw_grids.F b/src/pw/pw_grids.F
 index 64f0df9..d96fb46 100644
 --- a/src/pw/pw_grids.F
@@ -45,6 +169,277 @@ index 64f0df9..d96fb46 100644
            (cell_hmat(2, 1) == 0.0_dp) .AND. (cell_hmat(2, 3) == 0.0_dp) .AND. &
            (cell_hmat(3, 1) == 0.0_dp) .AND. (cell_hmat(3, 2) == 0.0_dp)) THEN
           pw_grid%orthorhombic = .TRUE.
+diff --git a/src/pw/pw_poisson_types.F b/src/pw/pw_poisson_types.F
+index dc84511..a6a0fbe 100644
+--- a/src/pw/pw_poisson_types.F
++++ b/src/pw/pw_poisson_types.F
+@@ -196,7 +196,7 @@ CONTAINS
+ 
+       !CPASSERT(cell%orthorhombic)
+       DO i = 1, 3
+-         abc(i) = cell_hmat(i, i)
++         abc(i) = ABS(cell_hmat(i, i))
+       END DO
+       dim = COUNT(poisson_params%periodic == 1)
+ 
+diff --git a/src/pw/rs_methods.F b/src/pw/rs_methods.F
+index f773884..ef7efc5 100644
+--- a/src/pw/rs_methods.F
++++ b/src/pw/rs_methods.F
+@@ -14,6 +14,7 @@
+ MODULE rs_methods
+ 
+    USE kinds,                           ONLY: dp
++   USE mathlib,                         ONLY: get_diag
+    USE pw_grid_types,                   ONLY: pw_grid_type
+    USE pw_methods,                      ONLY: pw_integrate_function,&
+                                               pw_scale,&
+@@ -90,7 +91,7 @@ CONTAINS
+       drdz => drs_grid(3)%r
+ 
+       ! 3-point stencil central differences
+-      h(1:3) = 2.0_dp*f%pw_grid%dr(1:3)
++      h(1:3) = 2.0_dp*SIGN(f%pw_grid%dr(1:3), get_diag(f%pw_grid%dh))
+ !$OMP     PARALLEL DO DEFAULT(NONE) &
+ !$OMP                 PRIVATE(i,j,k) &
+ !$OMP                 SHARED(drdx,drdy,drdz,h,lb,r,ub)
+@@ -159,7 +160,7 @@ CONTAINS
+       drdz => drs_grid(3)%r
+ 
+       ! 5-point stencil central differences
+-      h(1:3) = 12.0_dp*f%pw_grid%dr(1:3)
++      h(1:3) = 12.0_dp*SIGN(f%pw_grid%dr(1:3), get_diag(f%pw_grid%dh))
+ !$OMP     PARALLEL DO DEFAULT(NONE) &
+ !$OMP                 PRIVATE(i,j,k) &
+ !$OMP                 SHARED(drdx,drdy,drdz,h,lb,r,ub)
+@@ -228,7 +229,7 @@ CONTAINS
+       drdz => drs_grid(3)%r
+ 
+       ! 7-point stencil central differences
+-      h(1:3) = 60.0_dp*f%pw_grid%dr(1:3)
++      h(1:3) = 60.0_dp*SIGN(f%pw_grid%dr(1:3), get_diag(f%pw_grid%dh))
+ !$OMP     PARALLEL DO DEFAULT(NONE) &
+ !$OMP                 PRIVATE(i,j,k) &
+ !$OMP                 SHARED(drdx,drdy,drdz,h,lb,r,ub)
+@@ -288,6 +289,12 @@ CONTAINS
+ 
+       CALL timeset(routineN, handle)
+ 
++      IF (ANY(get_diag(pw_grid%dh) < 0.0_dp)) THEN
++         CALL cp_abort(__LOCATION__, &
++                       "The Dirichlet and dielectric regions of the implicit Poisson solver are "// &
++                       "implemented only for cell vectors A, B, C along +x, +y, +z.")
++      END IF
++
+       dr = pw_grid%dr
+       bounds = pw_grid%bounds
+       bounds_local = pw_grid%bounds_local
+diff --git a/src/qmmm/qmmm_per_elpot.F b/src/qmmm/qmmm_per_elpot.F
+index 1b24aec..4ac75fc 100644
+--- a/src/qmmm/qmmm_per_elpot.F
++++ b/src/qmmm/qmmm_per_elpot.F
+@@ -113,11 +113,11 @@ CONTAINS
+                   mm_cell%hmat(3, 3)**2)
+       CALL section_vals_val_get(qmmm_periodic, "GMAX", r_val=Gmax)
+       CALL section_vals_val_get(qmmm_periodic, "REPLICA", i_val=n_rep_real_val)
+-      fac = 2.0e0_dp*Pi/[mm_cell%hmat(1, 1), mm_cell%hmat(2, 2), mm_cell%hmat(3, 3)]
++      fac = 2.0e0_dp*Pi/ABS([mm_cell%hmat(1, 1), mm_cell%hmat(2, 2), mm_cell%hmat(3, 3)])
+       Kmax = CEILING(Gmax/Fac)
+-      Vol = mm_cell%hmat(1, 1)* &
+-            mm_cell%hmat(2, 2)* &
+-            mm_cell%hmat(3, 3)
++      Vol = ABS(mm_cell%hmat(1, 1)* &
++                mm_cell%hmat(2, 2)* &
++                mm_cell%hmat(3, 3))
+       Ndim = (Kmax(1) + 1)*(2*Kmax(2) + 1)*(2*Kmax(3) + 1)
+       ig_start = 1
+       n_rep_real = n_rep_real_val
+@@ -201,15 +201,15 @@ CONTAINS
+                      mymaxradius = MAX(mymaxradius, exp_radius(0, alpha, eps_mm_rspace, Prefactor, rlow=mymaxradius))
+                   END IF
+                END DO
+-               box(1) = (qm_cell_small%hmat(1, 1) - mm_cell%hmat(1, 1))/2.0_dp
+-               box(2) = (qm_cell_small%hmat(2, 2) - mm_cell%hmat(2, 2))/2.0_dp
+-               box(3) = (qm_cell_small%hmat(3, 3) - mm_cell%hmat(3, 3))/2.0_dp
++               box(1) = (qm_cell_small%hmat(1, 1) - ABS(mm_cell%hmat(1, 1)))/2.0_dp
++               box(2) = (qm_cell_small%hmat(2, 2) - ABS(mm_cell%hmat(2, 2)))/2.0_dp
++               box(3) = (qm_cell_small%hmat(3, 3) - ABS(mm_cell%hmat(3, 3)))/2.0_dp
+                IF (ANY(box > 0.0_dp)) THEN
+                   CPABORT("QM cell and MM cell differ in size")
+                END IF
+-               n_rep_real(1) = CEILING((box(1) + mymaxradius)/mm_cell%hmat(1, 1))
+-               n_rep_real(2) = CEILING((box(2) + mymaxradius)/mm_cell%hmat(2, 2))
+-               n_rep_real(3) = CEILING((box(3) + mymaxradius)/mm_cell%hmat(3, 3))
++               n_rep_real(1) = CEILING((box(1) + mymaxradius)/ABS(mm_cell%hmat(1, 1)))
++               n_rep_real(2) = CEILING((box(2) + mymaxradius)/ABS(mm_cell%hmat(2, 2)))
++               n_rep_real(3) = CEILING((box(3) + mymaxradius)/ABS(mm_cell%hmat(3, 3)))
+             END IF
+ 
+          CASE DEFAULT
+diff --git a/src/qs_active_space_methods.F b/src/qs_active_space_methods.F
+index 2b8608d..d781f9d 100644
+--- a/src/qs_active_space_methods.F
++++ b/src/qs_active_space_methods.F
+@@ -1764,10 +1764,10 @@ CONTAINS
+ 
+          ! set the cutoff radius for the Greens function in case we use ANALYTIC Poisson solver
+          CALL get_qs_env(qs_env, cell=cell)
+-         rc = cell%hmat(1, 1)
++         rc = ABS(cell%hmat(1, 1))
+          DO iwa1 = 1, 3
+             ! TODO: I think this is not the largest possible radius inscribed in the cell
+-            rc = MIN(rc, 0.5_dp*cell%hmat(iwa1, iwa1))
++            rc = MIN(rc, 0.5_dp*ABS(cell%hmat(iwa1, iwa1)))
+          END DO
+          poisson_env%green_fft%radius = rc
+ 
+diff --git a/src/qs_external_potential.F b/src/qs_external_potential.F
+index 5a5b22a..0d97d13 100644
+--- a/src/qs_external_potential.F
++++ b/src/qs_external_potential.F
+@@ -29,6 +29,7 @@ MODULE qs_external_potential
+                                               default_string_length,&
+                                               dp,&
+                                               int_8
++   USE mathlib,                         ONLY: get_diag
+    USE maxwell_solver_interface,        ONLY: maxwell_solver
+    USE message_passing,                 ONLY: mp_comm_type
+    USE particle_types,                  ONLY: particle_type
+@@ -99,7 +100,7 @@ CONTAINS
+                CALL get_qs_env(qs_env, input=input)
+                ext_pot_section => section_vals_get_subs_vals(input, "DFT%EXTERNAL_POTENTIAL")
+ 
+-               dr = v_ee%pw_grid%dr
++               dr = SIGN(v_ee%pw_grid%dr, get_diag(v_ee%pw_grid%dh))
+                dvol = v_ee%pw_grid%dvol
+                CALL pw_zero(v_ee)
+ 
+@@ -414,7 +415,7 @@ CONTAINS
+       num_pe = grid%pw_grid%para%group%num_pe
+       tag = 1
+ 
+-      dr = grid%pw_grid%dr
++      dr = SIGN(grid%pw_grid%dr, get_diag(grid%pw_grid%dh))
+       lbounds = grid%pw_grid%bounds(1, :)
+       ubounds = grid%pw_grid%bounds(2, :)
+       lbounds_local = grid%pw_grid%bounds_local(1, :)
+diff --git a/src/qs_linres_current_utils.F b/src/qs_linres_current_utils.F
+index 7826cdd..7a1b4e2 100644
+--- a/src/qs_linres_current_utils.F
++++ b/src/qs_linres_current_utils.F
+@@ -716,10 +716,11 @@ CONTAINS
+          current_env%gauge_name = "R_AND_STEP_FUNCTION"
+       CASE (current_gauge_atom)
+          current_env%gauge_name = "ATOM"
+-         IF (.NOT. cell%orthorhombic) THEN
++         IF (.NOT. cell%orthorhombic .OR. &
++             ANY([cell%hmat(1, 1), cell%hmat(2, 2), cell%hmat(3, 3)] < 0.0_dp)) THEN
+             CALL cp_abort(__LOCATION__, &
+                           "The induced current with GAUGE ATOM is implemented only for orthorhombic cells with "// &
+-                          "A, B, C along x, y, z. Use GAUGE R_AND_STEP_FUNCTION for other cells.")
++                          "A, B, C along +x, +y, +z. Use GAUGE R_AND_STEP_FUNCTION for other cells.")
+          END IF
+       CASE DEFAULT
+          CPABORT("Unknown gauge, try again...")
+diff --git a/src/qs_pdos.F b/src/qs_pdos.F
+index 10f163e..6fdc173 100644
+--- a/src/qs_pdos.F
++++ b/src/qs_pdos.F
+@@ -488,9 +488,9 @@ CONTAINS
+                   ratom = particle_set(iatom)%r
+                   r_vec = pbc(ratom, r, cell)
+                   IF (cell%orthorhombic) THEN
+-                     IF (cell%perd(1) == 0) r_vec(1) = MODULO(r_vec(1), cell%hmat(1, 1))
+-                     IF (cell%perd(2) == 0) r_vec(2) = MODULO(r_vec(2), cell%hmat(2, 2))
+-                     IF (cell%perd(3) == 0) r_vec(3) = MODULO(r_vec(3), cell%hmat(3, 3))
++                     IF (cell%perd(1) == 0) r_vec(1) = MODULO(r_vec(1), ABS(cell%hmat(1, 1)))
++                     IF (cell%perd(2) == 0) r_vec(2) = MODULO(r_vec(2), ABS(cell%hmat(2, 2)))
++                     IF (cell%perd(3) == 0) r_vec(3) = MODULO(r_vec(3), ABS(cell%hmat(3, 3)))
+                   END IF
+ 
+                   in_x = 0
+diff --git a/src/qs_resp.F b/src/qs_resp.F
+index bea105a..da76f7e 100644
+--- a/src/qs_resp.F
++++ b/src/qs_resp.F
+@@ -643,8 +643,8 @@ CONTAINS
+          END IF
+ 
+          CALL get_cell(cell=cell, h=hmat)
+-         resp_env%box_hi = [hmat(1, 1), hmat(2, 2), hmat(3, 3)]
+-         resp_env%box_low = 0.0_dp
++         resp_env%box_hi = MAX(0.0_dp, [hmat(1, 1), hmat(2, 2), hmat(3, 3)])
++         resp_env%box_low = MIN(0.0_dp, [hmat(1, 1), hmat(2, 2), hmat(3, 3)])
+          CALL section_vals_val_get(sphere_section, "X_HI", explicit=explicit)
+          IF (explicit) CALL section_vals_val_get(sphere_section, "X_HI", &
+                                                  r_val=resp_env%box_hi(1))
+diff --git a/src/surface_dipole.F b/src/surface_dipole.F
+index efb591e..efa891c 100644
+--- a/src/surface_dipole.F
++++ b/src/surface_dipole.F
+@@ -63,8 +63,9 @@ CONTAINS
+       CHARACTER(LEN=*), PARAMETER :: routineN = 'calc_dipsurf_potential'
+ 
+       INTEGER                                            :: handle, i, i_above, i_below, &
+-                                                            idir_surfdip, ilayer_min, ilow, irho, &
+-                                                            ispin, isurf, iup, jsurf, width
++                                                            idir_surfdip, ilayer_min, ilow, &
++                                                            index_step_up, irho, ispin, isurf, &
++                                                            iup, jsurf, width
+       INTEGER, DIMENSION(3)                              :: ngrid
+       INTEGER, DIMENSION(:, :), POINTER                  :: bo
+       REAL(dp) :: cutoff, dh(3, 3), dip_fac, dip_hh, dsurf, height_min, hh, pos_surf_dip, &
+@@ -184,8 +185,8 @@ CONTAINS
+       CALL pw_scale(wf_r, 1.0_dp/wf_r%pw_grid%vol)
+       rhoavsurf = rhoavsurf/wf_r%pw_grid%vol
+ 
+-      surfarea = cell%hmat(isurf, isurf)*cell%hmat(jsurf, jsurf) - &
+-                 cell%hmat(isurf, jsurf)*cell%hmat(jsurf, isurf)
++      surfarea = ABS(cell%hmat(isurf, isurf)*cell%hmat(jsurf, jsurf) - &
++                     cell%hmat(isurf, jsurf)*cell%hmat(jsurf, isurf))
+       dsurf = surfarea/REAL(ngrid(isurf)*ngrid(jsurf), dp)
+ 
+       IF (wf_r%pw_grid%para%mode /= PW_MODE_LOCAL) THEN
+@@ -240,10 +241,11 @@ CONTAINS
+       CALL pw_zero(vdip_r)
+       vdip_fac = dip_hh*4.0_dp*pi
+ 
++      ! SIGN: the grid index decreases with height if the cell vector points along the negative axis.
+       DO i = ilayer_min + 1, ilayer_min + ngrid(idir_surfdip)
+          hh = REAL((i - ilayer_min), dp)*dh(idir_surfdip, idir_surfdip)
+          vdip = vdip_fac*(-0.5_dp + (hh/cell%hmat(idir_surfdip, idir_surfdip)))* &
+-                v_hartree_rspace%pw_grid%dvol/surfarea
++                SIGN(v_hartree_rspace%pw_grid%dvol, dh(idir_surfdip, idir_surfdip))/surfarea
+          IF (i > iup) THEN
+             irho = i - ngrid(idir_surfdip)
+          ELSE
+@@ -286,10 +288,9 @@ CONTAINS
+ !    dipole correction reference plane. Note: v_hartree_rspace does not carry the GAPW one-center
+ !    (hard/soft) corrections, but those are localized on the atoms and vanish at these sampling
+ !    points, which by construction lie in the vacuum.
+-      i_below = ilayer_min - 1
+-      IF (i_below < ilow) i_below = iup
+-      i_above = ilayer_min + 1
+-      IF (i_above > iup) i_above = ilow
++      index_step_up = NINT(SIGN(1.0_dp, dh(idir_surfdip, idir_surfdip)))
++      i_below = ilow + MODULO(ilayer_min - index_step_up - ilow, ngrid(idir_surfdip))
++      i_above = ilow + MODULO(ilayer_min + index_step_up - ilow, ngrid(idir_surfdip))
+ 
+       vac_below = 0.0_dp
+       vac_above = 0.0_dp
+diff --git a/src/topology/topology_coordinate_util.F b/src/topology/topology_coordinate_util.F
+index 8a21cf2..cb58e71 100644
+--- a/src/topology/topology_coordinate_util.F
++++ b/src/topology/topology_coordinate_util.F
+@@ -334,7 +334,7 @@ CONTAINS
+       check = .TRUE.
+       DO i = 1, 3
+          IF (topology%cell%perd(i) == 0) THEN
+-            check = check .AND. (dims(i) < cdims(i))
++            check = check .AND. (dims(i) < ABS(cdims(i)))
+          END IF
+       END DO
+       my_ignore_outside_box = .FALSE.
 diff --git a/tests/QS/regtest-nonortho/Si8_cell_vectors_negative_xy.inp b/tests/QS/regtest-nonortho/Si8_cell_vectors_negative_xy.inp
 new file mode 100644
 index 0000000..3e7a5c3
@@ -126,3 +521,160 @@ index 2134bae..222126b 100644
 +"Si8_cell_vectors_negative_xy.inp"  = [{matcher = "E_total", tol = 1.0E-10, ref = -31.46770185344039}]
  "O_fcc_steep_diffuse_g.inp"         = [{matcher = "E_total", tol = 1.0E-08, ref = -12.553260790684623}]
  #EOF
+diff --git a/tests/QS/regtest-slab/TEST_FILES.toml b/tests/QS/regtest-slab/TEST_FILES.toml
+index 536b757..101c017 100644
+--- a/tests/QS/regtest-slab/TEST_FILES.toml
++++ b/tests/QS/regtest-slab/TEST_FILES.toml
+@@ -3,17 +3,23 @@
+ # e.g. 0 means do not compare anything, running is enough
+ #      1 compares the last total energy in the file
+ #      for details see cp2k/tools/do_regtest
+-"hbn3_1h2o_ff.inp"            = [{matcher = "M017", tol = 1e-04, ref = 5.2559721}]
+-"hbn3_1h2o_ff_pyz.inp"        = [{matcher = "M017", tol = 1e-04, ref = 5.2623661}]
+-"hbn3_1h2o_dipcor_ff.inp"     = [
++"hbn3_1h2o_ff.inp"                   = [{matcher = "M017", tol = 1e-04, ref = 5.2559721}]
++"hbn3_1h2o_ff_pyz.inp"               = [{matcher = "M017", tol = 1e-04, ref = 5.2623661}]
++"hbn3_1h2o_dipcor_ff.inp"            = [
+   {matcher = "M017", tol = 1e-04, ref = 6.4239006},
+   {matcher = "Vacuum_level_below", tol = 1e-04, ref = 0.02254549},
+   {matcher = "Vacuum_level_above", tol = 1e-04, ref = 0.0199544993}
+ ]
+-"hbn3_1h2o_dipcor_ff_pyz.inp" = [
++# as hbn3_1h2o_dipcor_ff.inp with the cell vector C along -z: same dipole and vacuum levels
++"hbn3_1h2o_dipcor_ff_c_negative.inp" = [
++  {matcher = "M017", tol = 1e-04, ref = 6.4240165},
++  {matcher = "Vacuum_level_below", tol = 1e-04, ref = 0.0225466985},
++  {matcher = "Vacuum_level_above", tol = 1e-04, ref = 0.0199534803}
++]
++"hbn3_1h2o_dipcor_ff_pyz.inp"        = [
+   {matcher = "M017", tol = 1e-04, ref = 5.6389958},
+   {matcher = "Vacuum_level_below", tol = 1e-04, ref = 0.0397084118},
+   {matcher = "Vacuum_level_above", tol = 1e-04, ref = 0.0221089334}
+ ]
+-"hbn3_1h2o_ff_pyz_2dps.inp"   = [{matcher = "M017", tol = 1e-04, ref = 5.7047448}]
++"hbn3_1h2o_ff_pyz_2dps.inp"          = [{matcher = "M017", tol = 1e-04, ref = 5.7047448}]
+ #EOF
+diff --git a/tests/QS/regtest-slab/hbn3_1h2o_dipcor_ff_c_negative.inp b/tests/QS/regtest-slab/hbn3_1h2o_dipcor_ff_c_negative.inp
+new file mode 100644
+index 0000000..2c2b44e
+--- /dev/null
++++ b/tests/QS/regtest-slab/hbn3_1h2o_dipcor_ff_c_negative.inp
+@@ -0,0 +1,118 @@
++@SET PROJECT hbn3_1h2o_dipcor_ff_c_negative
++@SET RESFILE hbn3_1h2o_dipcor_ff_c_negative
++@SET XYZ hbn3x_1h2o.xyz
++@SET RUN  ENERGY_FORCE
++@SET TIME  80000
++@SET RESTART 0
++@SET HESSIAN 0
++@SET PROPERTIES 0
++@SET GUESS ATOMIC
++@SET EPSSCF 5.E-4
++@SET FORCE  5.E-4
++&GLOBAL
++  FLUSH_SHOULD_FLUSH T
++  PREFERRED_DIAG_LIBRARY ELPA
++  PRINT_LEVEL LOW
++  PROJECT ${PROJECT}
++  RUN_TYPE ${RUN}
++  WALLTIME ${TIME}
++&END GLOBAL
++
++&FORCE_EVAL
++  METHOD QS
++  &DFT
++    BASIS_SET_FILE_NAME BASIS_MOLOPT
++    POTENTIAL_FILE_NAME GTH_POTENTIALS
++    RESTART_FILE_NAME ${RESFILE}-RESTART.wfn
++    SURFACE_DIPOLE_CORRECTION
++    SURF_DIP_DIR Z
++    &MGRID
++      CUTOFF 200
++      NGRIDS 5
++    &END MGRID
++    &PRINT
++      &MOMENTS
++      &END MOMENTS
++      &V_HARTREE_CUBE
++        FILENAME =${PROJECT}_espot.cube
++      &END V_HARTREE_CUBE
++    &END PRINT
++    &QS
++      EXTRAPOLATION PS
++      EXTRAPOLATION_ORDER 4
++      METHOD GPW
++    &END QS
++    &SCF
++      EPS_SCF ${EPSSCF}
++      IGNORE_CONVERGENCE_FAILURE
++      MAX_SCF 4
++      SCF_GUESS ${GUESS}
++      &OT
++        LINE_SEARCH 2PNT
++        MINIMIZER CG
++        PRECONDITIONER FULL_SINGLE_INVERSE
++      &END OT
++      &OUTER_SCF OFF
++        EPS_SCF ${EPSSCF}
++        MAX_SCF 10
++      &END OUTER_SCF
++      &PRINT
++        &RESTART
++          ADD_LAST NUMERIC
++          &EACH
++            QS_SCF 50
++          &END EACH
++        &END RESTART
++      &END PRINT
++    &END SCF
++    &XC
++      &XC_FUNCTIONAL
++        &PBE
++        &END PBE
++      &END XC_FUNCTIONAL
++      &XC_GRID
++        XC_DERIV NN50_SMOOTH
++        XC_SMOOTH_RHO NN50
++      &END XC_GRID
++    &END XC
++  &END DFT
++  &PRINT
++    &DISTRIBUTION
++    &END DISTRIBUTION
++    &FORCES ON
++      ADD_LAST NUMERIC
++      FILENAME =${PROJECT}.forces
++      &EACH
++        QS_SCF 0
++      &END EACH
++    &END FORCES
++  &END PRINT
++  &SUBSYS
++    &CELL
++      A 7.50000 0.00000 0.00000
++      B 3.75000 6.49518 0.00000
++      C 0.00000 0.00000 -12.0
++    &END CELL
++    &KIND B
++      BASIS_SET DZVP-MOLOPT-SR-GTH
++      POTENTIAL GTH-PBE-q3
++    &END KIND
++    &KIND N
++      BASIS_SET DZVP-MOLOPT-SR-GTH
++      POTENTIAL GTH-PBE-q5
++    &END KIND
++    &KIND H
++      BASIS_SET DZVP-MOLOPT-GTH
++      POTENTIAL GTH-PBE-q1
++    &END KIND
++    &KIND O
++      BASIS_SET DZVP-MOLOPT-GTH
++      POTENTIAL GTH-PBE-q6
++    &END KIND
++    &TOPOLOGY
++      CONNECTIVITY OFF
++      COORDINATE XYZ
++      COORD_FILE_NAME ${XYZ}
++    &END TOPOLOGY
++  &END SUBSYS
++&END FORCE_EVAL

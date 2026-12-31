@@ -1,0 +1,43 @@
+PSF EXT
+
+         1 !NTITLE
+   CP2K generated DUMP of connectivity
+
+         7 !NATOM
+         1 ACN      1        ACN      YC      YC      0.481000        12.011           0
+         2 ACN      1        ACN      CT      CT     -0.480000        12.011           0
+         3 ACN      1        ACN      YN      YN     -0.532000        14.007           0
+         4 ACN      1        ACN      HC      HC      0.177000         1.008           0
+         5 ACN      1        ACN      HC      HC      0.177000         1.008           0
+         6 ACN      1        ACN      HC      HC      0.177000         1.008           0
+         7 SLU      1        SLU      Cl      Cl      0.038000        12.011           0
+
+
+         5 !NBOND
+         1         2         1         3         2         4         2         5
+         2         6
+
+
+         7 !NTHETA
+         1         2         4         1         2         5         1         2         6
+         2         1         3         4         2         5         4         2         6
+         5         2         6
+
+
+         3 !NPHI
+         3         1         2         4         3         1         2         5
+         3         1         2         6
+
+
+         0 !NIMPHI
+
+
+         0 !NDON
+
+
+         0 !NACC
+
+
+         0 !NNB
+
+

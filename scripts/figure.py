@@ -11,8 +11,8 @@ LABEL = {"AlHO2": "AlHO$_2$", "K2PdF4": "K$_2$PdF$_4$", "Fe2SeTe": "Fe$_2$SeTe",
 HARTREE_IN_KEV = 0.027211386245988
 rows = list(csv.DictReader(open("results.csv")))
 x = range(len(rows))
-series = [("before_negative", "A and/or B along −x, −y, current CP2K master", "#c0392b", -0.27),
-          ("after_negative", "A and/or B along −x, −y, this pull request", "#2471a3", 0.0),
+series = [("before_negative", "A or B along a negative axis, current CP2K master", "#c0392b", -0.27),
+          ("after_negative", "A or B along a negative axis, this pull request", "#2471a3", 0.0),
           ("before_positive", "Same lattice, A and B along +x and +y, current CP2K master", "0.55", 0.27)]
 fig, axes = plt.subplots(2, 1, figsize=(5.6, 5.4), sharex=True)
 for key, label, colour, shift in series:

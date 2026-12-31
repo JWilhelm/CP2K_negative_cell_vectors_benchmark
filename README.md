@@ -17,6 +17,31 @@ PBE, GTH pseudopotentials (`POTENTIAL_UZH`), TZVP-MOLOPT-PBE-GTH basis sets (`BA
 
 ![Total energy and total charge](energy_and_charge.png)
 
+## Other parts of CP2K
+
+`other_places/` (made with `scripts/make_other_places.py`) tests the other parts of CP2K that used the diagonal elements of the cell matrix as lengths. Each case is calculated with positive vectors and with one or two vectors along the negative axes. `outputs/other_before/` is the version in which only the grid routines were corrected, `outputs/other_after/` the whole change.
+
+| part | case | before, negative vectors | after: E(negative) - E(positive) (meV) |
+|---|---|---|---|
+| size check, analytic, Martyna-Tuckerman and wavelet Poisson solvers | H2O, periodic in no direction, in x, or in x and y | stops: "the system size exceeds the cell size" (non-periodic direction negative) | below 0.00001, forces equal within 1E-9 Ha/bohr |
+| size check | AlHO2 and K2PdF4 monolayers, C negative | stops with the same message | below 0.000001 |
+| surface dipole correction | BN layer with H2O, A or C negative | energy 23 meV wrong, dipole moment -0.341 instead of -0.221 | -0.001 (A negative), -0.006 (C negative) |
+| DDAPC decoupling of periodic images | H2O, charge +1 | stops (size check) | 0.000001 |
+| RESP charges, local density of states in a region | H2O | stops (size check) | energies, charges and densities of states equal |
+| external potential sin(2 pi x/L) of 1 eV, as a function and from a cube file | H2O, periodic, A negative | energy wrong by 11.3 and -12.0 eV, no warning | below 0.000001, forces equal within 1E-11 Ha/bohr |
+| Hartree-Fock stress | H2O, periodic, A, B and C negative | stress up to 0.033 bar different (screening) | up to 0.003 bar, as for C negative |
+| implicit Poisson solver with Dirichlet regions | Ar | energy up to 0.19 meV different (regions mirrored), no warning | stops with a clear message |
+| implicit Poisson solver with a dielectric constant of 78 (finite-difference gradients) | H2O | energy wrong by 7.7 eV (C negative) and 50 eV (A, B and C negative), no warning | 0.00001 |
+| SCCS solvation, gradients CD5 | H2O | energy wrong by 117 eV (A, B and C negative); no energy with C negative | 0.0008 |
+| implicit Poisson solver, periodic | Ar | 0.00001 meV | 0.00001 |
+| active space, PERIODICITY 0 0 0 | H2O | stops: failed assertion | 0.003 (`active0d`: positive vectors take the fast grid routine) |
+| QM/MM with a periodic MM cell | three regtest inputs, vectors of the MM cell negative | stops: "QM cell and MM cell differ in size" | below 0.000001 |
+| local density of states integrated over z | HI chain | negative values with C negative | positive, same maximum |
+| GW for layers (correction at q = 0) | H2 layer, 3x3 unit cells | stops (size check) with C negative | gaps equal within 1 meV |
+| NMR with GAUGE ATOM | H2O | stops: failed assertion | stops with a clear message |
+
+`gw_layer_*` (2x2 unit cells of 3 Å) gives another gap with A negative (27.88 instead of 23.61 eV), before and after the change: neighbouring atoms are exactly half a cell vector apart, so that two images are equally near. With 3x3 unit cells (`gw_layer3x3_*`) or a lattice constant of 6 Å (`gw_wide2x2_*`) the gaps agree. A QM cell of a QM/MM calculation with negative vectors is not supported: CP2K stops with a failed assertion, as before.
+
 ## Folders
 
 - `inputs/`: the 14 inputs, made with `scripts/make_inputs.py` from `scripts/structures_mc2d.json`
