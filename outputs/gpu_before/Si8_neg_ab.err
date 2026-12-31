@@ -1,0 +1,164 @@
+ERROR: "cudaErrorIllegalAddress" at <run_folder>/source/src/grid/gpu/../../offload/offload_runtime.h:332
+
+Program received signal SIGABRT: Process abort signal.
+
+Backtrace for this error:
+ERROR: "cudaErrorIllegalAddress" at <run_folder>/source/src/grid/gpu/../../offload/offload_runtime.h:332
+
+Program received signal SIGABRT: Process abort signal.
+
+Backtrace for this error:
+ERROR: "cudaErrorIllegalAddress" at <run_folder>/source/src/grid/gpu/../../offload/offload_runtime.h:332
+
+Program received signal SIGABRT: Process abort signal.
+
+Backtrace for this error:
+ERROR: "cudaErrorIllegalAddress" at <run_folder>/source/src/grid/gpu/../../offload/offload_runtime.h:332
+
+Program received signal SIGABRT: Process abort signal.
+
+Backtrace for this error:
+#0  0x14f9f9e9db2f in ???
+#1  0x14f9f9eeb34c in ???
+#2  0x14f9f9e9da85 in ???
+#3  0x14f9f9e87872 in ???
+#4  0x14fa654461d8 in ???
+#5  0x14fa6538a782 in grid_collocate_task_list
+	at <run_folder>/source/src/grid/grid_task_list.c:333
+#6  0x14fa61e03778 in __grid_api_MOD_grid_collocate_task_list
+	at <run_folder>/source/src/grid/grid_api.F:1010
+#7  0x14fa62a57224 in __qs_collocate_density_MOD_calculate_rho_elec
+	at <run_folder>/source/src/qs_collocate_density.F:1647
+#8  0x14fa63114703 in qs_rho_update_rho_low
+	at <run_folder>/source/src/qs_rho_methods.F:565
+#9  0x14fa63114703 in __qs_rho_methods_MOD_qs_rho_update_rho
+	at <run_folder>/source/src/qs_rho_methods.F:456
+#10  0x14fa6318a222 in scf_env_initial_rho_setup
+	at <run_folder>/source/src/qs_scf_initialization.F:1495
+#11  0x14fa6318ccc8 in init_scf_run
+	at <run_folder>/source/src/qs_scf_initialization.F:1320
+#12  0x14fa6318f650 in __qs_scf_initialization_MOD_qs_scf_env_initialize
+	at <run_folder>/source/src/qs_scf_initialization.F:240
+#13  0x14fa63184be4 in __qs_scf_MOD_scf
+	at <run_folder>/source/src/qs_scf.F:332
+#14  0x14fa62b44f01 in __qs_energy_MOD_qs_energies
+	at <run_folder>/source/src/qs_energy.F:149
+#15  0x14fa61d62561 in __force_env_methods_MOD_force_env_calc_energy_force
+	at <run_folder>/source/src/force_env_methods.F:309
+#16  0x14fa64d7063b in cp2k_run
+	at <run_folder>/source/src/start/cp2k_runs.F:346
+#17  0x14fa64d720a4 in __cp2k_runs_MOD_run_input
+	at <run_folder>/source/src/start/cp2k_runs.F:969
+#18  0x4041b5 in cp2k
+	at <run_folder>/source/src/start/cp2k.F:408
+#19  0x4022ee in main
+	at <run_folder>/source/src/start/cp2k.F:44
+#0  0x14c78dd3cb2f in ???
+#1  0x14c78dd8a34c in ???
+#2  0x14c78dd3ca85 in ???
+#3  0x14c78dd26872 in ???
+#4  0x14c7f92e51d8 in ???
+#5  0x14c7f9229782 in grid_collocate_task_list
+	at <run_folder>/source/src/grid/grid_task_list.c:333
+#6  0x14c7f5ca2778 in __grid_api_MOD_grid_collocate_task_list
+	at <run_folder>/source/src/grid/grid_api.F:1010
+#7  0x14c7f68f6224 in __qs_collocate_density_MOD_calculate_rho_elec
+	at <run_folder>/source/src/qs_collocate_density.F:1647
+#8  0x14c7f6fb3703 in qs_rho_update_rho_low
+	at <run_folder>/source/src/qs_rho_methods.F:565
+#9  0x14c7f6fb3703 in __qs_rho_methods_MOD_qs_rho_update_rho
+	at <run_folder>/source/src/qs_rho_methods.F:456
+#10  0x14c7f7029222 in scf_env_initial_rho_setup
+	at <run_folder>/source/src/qs_scf_initialization.F:1495
+#11  0x14c7f702bcc8 in init_scf_run
+	at <run_folder>/source/src/qs_scf_initialization.F:1320
+#12  0x14c7f702e650 in __qs_scf_initialization_MOD_qs_scf_env_initialize
+	at <run_folder>/source/src/qs_scf_initialization.F:240
+#13  0x14c7f7023be4 in __qs_scf_MOD_scf
+	at <run_folder>/source/src/qs_scf.F:332
+#14  0x14c7f69e3f01 in __qs_energy_MOD_qs_energies
+	at <run_folder>/source/src/qs_energy.F:149
+#15  0x14c7f5c01561 in __force_env_methods_MOD_force_env_calc_energy_force
+	at <run_folder>/source/src/force_env_methods.F:309
+#16  0x14c7f8c0f63b in cp2k_run
+	at <run_folder>/source/src/start/cp2k_runs.F:346
+#17  0x14c7f8c110a4 in __cp2k_runs_MOD_run_input
+	at <run_folder>/source/src/start/cp2k_runs.F:969
+#18  0x4041b5 in cp2k
+	at <run_folder>/source/src/start/cp2k.F:408
+#19  0x4022ee in main
+	at <run_folder>/source/src/start/cp2k.F:44
+#0  0x14a300bf3b2f in ???
+#1  0x14a300c4134c in ???
+#2  0x14a300bf3a85 in ???
+#3  0x14a300bdd872 in ???
+#4  0x14a36c19c1d8 in ???
+#5  0x14a36c0e0782 in grid_collocate_task_list
+	at <run_folder>/source/src/grid/grid_task_list.c:333
+#6  0x14a368b59778 in __grid_api_MOD_grid_collocate_task_list
+	at <run_folder>/source/src/grid/grid_api.F:1010
+#7  0x14a3697ad224 in __qs_collocate_density_MOD_calculate_rho_elec
+	at <run_folder>/source/src/qs_collocate_density.F:1647
+#8  0x14a369e6a703 in qs_rho_update_rho_low
+	at <run_folder>/source/src/qs_rho_methods.F:565
+#9  0x14a369e6a703 in __qs_rho_methods_MOD_qs_rho_update_rho
+	at <run_folder>/source/src/qs_rho_methods.F:456
+#10  0x14a369ee0222 in scf_env_initial_rho_setup
+	at <run_folder>/source/src/qs_scf_initialization.F:1495
+#11  0x14a369ee2cc8 in init_scf_run
+	at <run_folder>/source/src/qs_scf_initialization.F:1320
+#12  0x14a369ee5650 in __qs_scf_initialization_MOD_qs_scf_env_initialize
+	at <run_folder>/source/src/qs_scf_initialization.F:240
+#13  0x14a369edabe4 in __qs_scf_MOD_scf
+	at <run_folder>/source/src/qs_scf.F:332
+#14  0x14a36989af01 in __qs_energy_MOD_qs_energies
+	at <run_folder>/source/src/qs_energy.F:149
+#15  0x14a368ab8561 in __force_env_methods_MOD_force_env_calc_energy_force
+	at <run_folder>/source/src/force_env_methods.F:309
+#16  0x14a36bac663b in cp2k_run
+	at <run_folder>/source/src/start/cp2k_runs.F:346
+#17  0x14a36bac80a4 in __cp2k_runs_MOD_run_input
+	at <run_folder>/source/src/start/cp2k_runs.F:969
+#18  0x4041b5 in cp2k
+	at <run_folder>/source/src/start/cp2k.F:408
+#19  0x4022ee in main
+	at <run_folder>/source/src/start/cp2k.F:44
+#0  0x1485772e2b2f in ???
+#1  0x14857733034c in ???
+#2  0x1485772e2a85 in ???
+#3  0x1485772cc872 in ???
+#4  0x1485e288b1d8 in ???
+#5  0x1485e27cf782 in grid_collocate_task_list
+	at <run_folder>/source/src/grid/grid_task_list.c:333
+#6  0x1485df248778 in __grid_api_MOD_grid_collocate_task_list
+	at <run_folder>/source/src/grid/grid_api.F:1010
+#7  0x1485dfe9c224 in __qs_collocate_density_MOD_calculate_rho_elec
+	at <run_folder>/source/src/qs_collocate_density.F:1647
+#8  0x1485e0559703 in qs_rho_update_rho_low
+	at <run_folder>/source/src/qs_rho_methods.F:565
+#9  0x1485e0559703 in __qs_rho_methods_MOD_qs_rho_update_rho
+	at <run_folder>/source/src/qs_rho_methods.F:456
+#10  0x1485e05cf222 in scf_env_initial_rho_setup
+	at <run_folder>/source/src/qs_scf_initialization.F:1495
+#11  0x1485e05d1cc8 in init_scf_run
+	at <run_folder>/source/src/qs_scf_initialization.F:1320
+#12  0x1485e05d4650 in __qs_scf_initialization_MOD_qs_scf_env_initialize
+	at <run_folder>/source/src/qs_scf_initialization.F:240
+#13  0x1485e05c9be4 in __qs_scf_MOD_scf
+	at <run_folder>/source/src/qs_scf.F:332
+#14  0x1485dff89f01 in __qs_energy_MOD_qs_energies
+	at <run_folder>/source/src/qs_energy.F:149
+#15  0x1485df1a7561 in __force_env_methods_MOD_force_env_calc_energy_force
+	at <run_folder>/source/src/force_env_methods.F:309
+#16  0x1485e21b563b in cp2k_run
+	at <run_folder>/source/src/start/cp2k_runs.F:346
+#17  0x1485e21b70a4 in __cp2k_runs_MOD_run_input
+	at <run_folder>/source/src/start/cp2k_runs.F:969
+#18  0x4041b5 in cp2k
+	at <run_folder>/source/src/start/cp2k.F:408
+#19  0x4022ee in main
+	at <run_folder>/source/src/start/cp2k.F:44
+--------------------------------------------------------------------------
+prterun noticed that process rank 0 with PID 337228 on node fpga1701 exited on
+signal 6 (Aborted).
+--------------------------------------------------------------------------

@@ -1,0 +1,51 @@
+ERROR: "cudaErrorLaunchFailure" at <run_folder>/source/src/fft/gpu/../../offload/offload_runtime.h:176
+
+Program received signal SIGABRT: Process abort signal.
+
+Backtrace for this error:
+#0  0x147a31fe6b2f in ???
+#1  0x147a3203434c in ???
+#2  0x147a31fe6a85 in ???
+#3  0x147a31fd0872 in ???
+#4  0x147a9d583e4a in offloadMemcpyAsyncHtoD
+	at <run_folder>/source/src/fft/gpu/../../offload/offload_runtime.h:156
+#5  0x147a9d583e4a in fft_gpu_fg
+	at <run_folder>/source/src/fft/gpu/fft_gpu.c:1789
+#6  0x147a99e1b492 in fft_gpu_fg
+	at <run_folder>/source/src/fft/fft_gpu.F:860
+#7  0x147a99e27e51 in __fft_gpu_MOD_fft_gpu_r3dc1d_3d_ps
+	at <run_folder>/source/src/fft/fft_gpu.F:373
+#8  0x147a9cb2f82e in __pw_methods_MOD_fft_wrap_pw1pw2_r3d_c1d_rs_gs
+	at <run_folder>/source/src/pw/pw_methods.F:1441
+#9  0x147a9d41884e in __xc_util_MOD_xc_pw_divergence
+	at <run_folder>/source/src/xc/xc_util.F:261
+#10  0x147a9d32226e in __xc_MOD_xc_vxc_pw_create
+	at <run_folder>/source/src/xc/xc.F:703
+#11  0x147a9b5e12ae in __qs_vxc_MOD_qs_vxc_create
+	at <run_folder>/source/src/qs_vxc.F:686
+#12  0x147a9ae4f81b in __qs_ks_methods_MOD_qs_ks_build_kohn_sham_matrix
+	at <run_folder>/source/src/qs_ks_methods.F:771
+#13  0x147a9ae54806 in __qs_ks_methods_MOD_rebuild_ks_matrix
+	at <run_folder>/source/src/qs_ks_methods.F:1981
+#14  0x147a9ae54ae0 in __qs_ks_methods_MOD_qs_ks_update_qs_env
+	at <run_folder>/source/src/qs_ks_methods.F:1853
+#15  0x147a9b2bdb54 in __qs_scf_MOD_scf_env_do_scf
+	at <run_folder>/source/src/qs_scf.F:660
+#16  0x147a9b2cd1bd in __qs_scf_MOD_scf
+	at <run_folder>/source/src/qs_scf.F:346
+#17  0x147a9ac8df01 in __qs_energy_MOD_qs_energies
+	at <run_folder>/source/src/qs_energy.F:149
+#18  0x147a99eab561 in __force_env_methods_MOD_force_env_calc_energy_force
+	at <run_folder>/source/src/force_env_methods.F:309
+#19  0x147a9ceb963b in cp2k_run
+	at <run_folder>/source/src/start/cp2k_runs.F:346
+#20  0x147a9cebb0a4 in __cp2k_runs_MOD_run_input
+	at <run_folder>/source/src/start/cp2k_runs.F:969
+#21  0x4041b5 in cp2k
+	at <run_folder>/source/src/start/cp2k.F:408
+#22  0x4022ee in main
+	at <run_folder>/source/src/start/cp2k.F:44
+--------------------------------------------------------------------------
+prterun noticed that process rank 0 with PID 337382 on node fpga1701 exited on
+signal 6 (Aborted).
+--------------------------------------------------------------------------

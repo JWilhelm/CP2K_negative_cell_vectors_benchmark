@@ -1,0 +1,128 @@
+diff --git a/src/grid/gpu/grid_gpu_context.h b/src/grid/gpu/grid_gpu_context.h
+index 43f42bc..f703573 100644
+--- a/src/grid/gpu/grid_gpu_context.h
++++ b/src/grid/gpu/grid_gpu_context.h
+@@ -315,8 +315,6 @@ public:
+       dh_[i] = dh__[i];
+       dh_inv_[i] = dh_inv__[i];
+     }
+-    axis_aligned_ = (dh_[1] == 0.0) && (dh_[2] == 0.0) && (dh_[3] == 0.0) &&
+-                    (dh_[5] == 0.0) && (dh_[6] == 0.0) && (dh_[7] == 0.0);
+     lattice_to_cartesian_lmax_ = -1;
+   }
+ 
+@@ -339,13 +337,12 @@ public:
+ 
+   /// Check if the lattice vectors form a orthogonal basis
+   // The orthogonal code paths (cube setup, x / y trimming, separable kernels)
+-  // assume lattice vectors along x, y and z. A rotated orthogonal cell is
+-  // therefore handled as non orthogonal. ortho (cell%orthorhombic on the
+-  // fortran side) is only true for a diagonal hmat, up to 1e-14.
++  // assume lattice vectors along +x, +y and +z. A rotated orthogonal cell is
++  // therefore handled as non orthogonal. ortho (pw_grid%orthorhombic on the
++  // fortran side) is only true for a diagonal hmat with positive elements.
+   void check_orthogonality(const bool ortho) {
+-    if (ortho)
+-      axis_aligned_ = true;
+-    orthogonal_ = axis_aligned_;
++    axis_aligned_ = ortho;
++    orthogonal_ = ortho;
+   }
+ 
+   inline void copy_to_host(T *data__, offloadStream_t &stream) {
+diff --git a/src/pw/pw_grids.F b/src/pw/pw_grids.F
+index 64f0df9..d96fb46 100644
+--- a/src/pw/pw_grids.F
++++ b/src/pw/pw_grids.F
+@@ -645,7 +645,9 @@ CONTAINS
+       pw_grid%dh_inv(2, :) = cell_h_inv(2, :)*REAL(pw_grid%npts(2), KIND=dp)
+       pw_grid%dh_inv(3, :) = cell_h_inv(3, :)*REAL(pw_grid%npts(3), KIND=dp)
+ 
+-      IF ((cell_hmat(1, 2) == 0.0_dp) .AND. (cell_hmat(1, 3) == 0.0_dp) .AND. &
++      ! The grid routines for orthorhombic cells assume that the cell vectors point along +x, +y and +z.
++      IF ((cell_hmat(1, 1) > 0.0_dp) .AND. (cell_hmat(2, 2) > 0.0_dp) .AND. (cell_hmat(3, 3) > 0.0_dp) .AND. &
++          (cell_hmat(1, 2) == 0.0_dp) .AND. (cell_hmat(1, 3) == 0.0_dp) .AND. &
+           (cell_hmat(2, 1) == 0.0_dp) .AND. (cell_hmat(2, 3) == 0.0_dp) .AND. &
+           (cell_hmat(3, 1) == 0.0_dp) .AND. (cell_hmat(3, 2) == 0.0_dp)) THEN
+          pw_grid%orthorhombic = .TRUE.
+diff --git a/tests/QS/regtest-nonortho/Si8_cell_vectors_negative_xy.inp b/tests/QS/regtest-nonortho/Si8_cell_vectors_negative_xy.inp
+new file mode 100644
+index 0000000..3e7a5c3
+--- /dev/null
++++ b/tests/QS/regtest-nonortho/Si8_cell_vectors_negative_xy.inp
+@@ -0,0 +1,64 @@
++# Cubic cell of diamond Si with cell vectors A and B along -x and -y (right-handed).
++# The energy equals the one of the same cell with A = (a,0,0), B = (0,a,0), C = (0,0,a).
++&GLOBAL
++  PRINT_LEVEL LOW
++  PROJECT Si8_cell_vectors_negative_xy
++  RUN_TYPE ENERGY
++&END GLOBAL
++
++&FORCE_EVAL
++  METHOD Quickstep
++  &DFT
++    BASIS_SET_FILE_NAME BASIS_MOLOPT
++    POTENTIAL_FILE_NAME GTH_POTENTIALS
++    &KPOINTS
++      SCHEME MONKHORST-PACK 2 2 2
++    &END KPOINTS
++    &MGRID
++      CUTOFF 200
++      REL_CUTOFF 40
++    &END MGRID
++    &SCF
++      EPS_SCF 1.0E-7
++      MAX_SCF 30
++      SCF_GUESS ATOMIC
++      &DIAGONALIZATION
++        ALGORITHM STANDARD
++      &END DIAGONALIZATION
++      &MIXING
++        ALPHA 0.4
++        METHOD BROYDEN_MIXING
++      &END MIXING
++      &PRINT
++        &RESTART OFF
++        &END RESTART
++      &END PRINT
++    &END SCF
++    &XC
++      &XC_FUNCTIONAL PBE
++      &END XC_FUNCTIONAL
++    &END XC
++  &END DFT
++  &SUBSYS
++    &CELL
++      A -5.431 0.000 0.000
++      B 0.000 -5.431 0.000
++      C 0.000 0.000 5.431
++    &END CELL
++    &COORD
++      SCALED
++      Si 0.00 0.00 0.00
++      Si 0.00 0.50 0.50
++      Si 0.50 0.00 0.50
++      Si 0.50 0.50 0.00
++      Si 0.25 0.25 0.25
++      Si 0.25 0.75 0.75
++      Si 0.75 0.25 0.75
++      Si 0.75 0.75 0.25
++    &END COORD
++    &KIND Si
++      BASIS_SET DZVP-MOLOPT-SR-GTH
++      POTENTIAL GTH-PBE-q4
++    &END KIND
++  &END SUBSYS
++&END FORCE_EVAL
+diff --git a/tests/QS/regtest-nonortho/TEST_FILES.toml b/tests/QS/regtest-nonortho/TEST_FILES.toml
+index 2134bae..222126b 100644
+--- a/tests/QS/regtest-nonortho/TEST_FILES.toml
++++ b/tests/QS/regtest-nonortho/TEST_FILES.toml
+@@ -6,5 +6,6 @@
+ "graph_b111.inp"                    = [{matcher = "M031", tol = 1.0E-10, ref = 216887.72848}]
+ "graph_b111_gapw.inp"               = [{matcher = "M031", tol = 1.0E-10, ref = 171732.313733}]
+ "Si8_cell_vectors_non_positive.inp" = [{matcher = "E_total", tol = 1.0E-10, ref = -31.46770185344039}]
++"Si8_cell_vectors_negative_xy.inp"  = [{matcher = "E_total", tol = 1.0E-10, ref = -31.46770185344039}]
+ "O_fcc_steep_diffuse_g.inp"         = [{matcher = "E_total", tol = 1.0E-08, ref = -12.553260790684623}]
+ #EOF
