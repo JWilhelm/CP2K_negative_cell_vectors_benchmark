@@ -1,6 +1,6 @@
 # CP2K: wrong energy for rectangular cells with vectors in negative directions
 
-Benchmark for the CP2K pull request "Fix wrong energy for orthorhombic cells with vectors along -x, -y or -z".
+Benchmark for the CP2K pull request https://github.com/cp2k/cp2k/pull/7579. Cells with axes in another order, skew cells and hexagonal cells are in the folder [other_cells](other_cells).
 
 ## Issue
 

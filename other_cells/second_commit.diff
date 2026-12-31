@@ -1,0 +1,1108 @@
+diff --git a/src/gapw_gspace_reconstruction.F b/src/gapw_gspace_reconstruction.F
+index 205da901e..ed2729fa3 100644
+--- a/src/gapw_gspace_reconstruction.F
++++ b/src/gapw_gspace_reconstruction.F
+@@ -103,7 +103,7 @@ CONTAINS
+          json, la, lb, maxco, maxso, na, natom, nb, ncoa, ncob, ncotot, nkind, nsatbas, nset, &
+          nsoa, nsob, nsotot, nspin
+       INTEGER, DIMENSION(:), POINTER                     :: atom_list, lmax, lmin, npgf, o2nindex
+-      LOGICAL                                            :: my_compute_tau, orthorhombic, paw_atom, &
++      LOGICAL                                            :: my_compute_tau, paw_atom, &
+                                                             permit_nonorthorhombic
+       REAL(KIND=dp)                                      :: alpha, eps_rho_gspace, rho_total, scale, &
+                                                             volume
+@@ -198,11 +198,10 @@ CONTAINS
+ 
+       rho_soft = pw_integrate_function(rhotot_elec_gspace, isign=-1)
+ 
+-      CALL get_pw_grid_info(pw_grid=rhotot_elec_gspace%pw_grid, vol=volume, &
+-                            orthorhombic=orthorhombic)
++      CALL get_pw_grid_info(pw_grid=rhotot_elec_gspace%pw_grid, vol=volume)
+       permit_nonorthorhombic = .FALSE.
+       IF (PRESENT(allow_nonorthorhombic)) permit_nonorthorhombic = allow_nonorthorhombic
+-      IF (.NOT. orthorhombic .AND. .NOT. permit_nonorthorhombic) THEN
++      IF (.NOT. cell%orthorhombic .AND. .NOT. permit_nonorthorhombic) THEN
+          CALL cp_abort(__LOCATION__, &
+                        "The calculation of XRD spectra for non-orthorhombic cells is not implemented")
+       END IF
+diff --git a/src/pw/pw_spline_utils.F b/src/pw/pw_spline_utils.F
+index 89f526c12..1b36c6cd7 100644
+--- a/src/pw/pw_spline_utils.F
++++ b/src/pw/pw_spline_utils.F
+@@ -3159,23 +3159,23 @@ CONTAINS
+       INTEGER, DIMENSION(2, 3)                           :: bo, bo_l
+       INTEGER, DIMENSION(4)                              :: ii, ij, ik
+       LOGICAL                                            :: my_mpsum
+-      REAL(KIND=dp) :: a1, a2, a3, b1, b2, b3, c1, c2, c3, d1, d2, d3, dr1, dr2, dr3, e1, e2, e3, &
+-         f1, f2, f3, g1, g2, g3, h1, h2, h3, p1, p2, p3, q1, q2, q3, r1, r2, r3, s1, s2, s3, s4, &
+-         t1, t2, t3, t4, u1, u2, u3, v1, v2, v3, v4, xd1, xd2, xd3
++      REAL(KIND=dp) :: a1, a2, a3, b1, b2, b3, c1, c2, c3, d1, d2, d3, e1, e2, e3, f1, f2, f3, g1, &
++         g2, g3, h1, h2, h3, p1, p2, p3, q1, q2, q3, r1, r2, r3, s1, s2, s3, s4, t1, t2, t3, t4, &
++         u1, u2, u3, v1, v2, v3, v4, xd1, xd2, xd3
++      REAL(KIND=dp), DIMENSION(3)                        :: vec_grid
+       REAL(KIND=dp), DIMENSION(4, 4, 4)                  :: box
+       REAL(KIND=dp), DIMENSION(:, :, :), POINTER         :: grid
+ 
+       NULLIFY (grid)
+       my_mpsum = (pw%pw_grid%para%mode /= PW_MODE_LOCAL)
+       npts = pw%pw_grid%npts
+-      ivec = FLOOR(vec/pw%pw_grid%dr)
+-      dr1 = pw%pw_grid%dr(1)
+-      dr2 = pw%pw_grid%dr(2)
+-      dr3 = pw%pw_grid%dr(3)
+-
+-      xd1 = (vec(1)/dr1) - REAL(ivec(1), KIND=dp)
+-      xd2 = (vec(2)/dr2) - REAL(ivec(2), KIND=dp)
+-      xd3 = (vec(3)/dr3) - REAL(ivec(3), KIND=dp)
++      ! position in units of the grid spacings along the cell vectors
++      vec_grid = MATMUL(pw%pw_grid%dh_inv, vec)
++      ivec = FLOOR(vec_grid)
++
++      xd1 = vec_grid(1) - REAL(ivec(1), KIND=dp)
++      xd2 = vec_grid(2) - REAL(ivec(2), KIND=dp)
++      xd3 = vec_grid(3) - REAL(ivec(3), KIND=dp)
+       grid => pw%array(:, :, :)
+       bo = pw%pw_grid%bounds
+       bo_l = pw%pw_grid%bounds_local
+@@ -3308,27 +3308,23 @@ CONTAINS
+       INTEGER, DIMENSION(2, 3)                           :: bo, bo_l
+       INTEGER, DIMENSION(4)                              :: ii, ij, ik
+       LOGICAL                                            :: my_mpsum
+-      REAL(KIND=dp) :: a1, a2, a3, b1, b2, b3, c1, c2, c3, d1, d2, d3, dr1, dr1i, dr2, dr2i, dr3, &
+-         dr3i, e1, e2, e3, f1, f2, f3, g1, g2, g3, h1, h2, h3, p1, p2, p3, q1, q2, q3, r1, r2, r3, &
+-         s1, s1d, s1o, s2, s2d, s2o, s3, s3d, s3o, s4, s4d, s4o, t1, t1d, t1o, t2, t2d, t2o, t3, &
+-         t3d, t3o, t4, t4d, t4o, u1, u2, u3, v1, v1d, v1o, v2, v2d, v2o, v3, v3d, v3o, v4, v4d, &
+-         v4o, xd1, xd2, xd3
++      REAL(KIND=dp) :: a1, a2, a3, b1, b2, b3, c1, c2, c3, d1, d2, d3, e1, e2, e3, f1, f2, f3, g1, &
++         g2, g3, h1, h2, h3, p1, p2, p3, q1, q2, q3, r1, r2, r3, s1, s1d, s1o, s2, s2d, s2o, s3, &
++         s3d, s3o, s4, s4d, s4o, t1, t1d, t1o, t2, t2d, t2o, t3, t3d, t3o, t4, t4d, t4o, u1, u2, &
++         u3, v1, v1d, v1o, v2, v2d, v2o, v3, v3d, v3o, v4, v4d, v4o, xd1, xd2, xd3
++      REAL(KIND=dp), DIMENSION(3)                        :: vec_grid
+       REAL(KIND=dp), DIMENSION(4, 4, 4)                  :: box
+       REAL(KIND=dp), DIMENSION(:, :, :), POINTER         :: grid
+ 
+       NULLIFY (grid)
+       my_mpsum = (pw%pw_grid%para%mode /= PW_MODE_LOCAL)
+       npts = pw%pw_grid%npts
+-      ivec = FLOOR(vec/pw%pw_grid%dr)
+-      dr1 = pw%pw_grid%dr(1)
+-      dr2 = pw%pw_grid%dr(2)
+-      dr3 = pw%pw_grid%dr(3)
+-      dr1i = 1.0_dp/dr1
+-      dr2i = 1.0_dp/dr2
+-      dr3i = 1.0_dp/dr3
+-      xd1 = (vec(1)/dr1) - REAL(ivec(1), KIND=dp)
+-      xd2 = (vec(2)/dr2) - REAL(ivec(2), KIND=dp)
+-      xd3 = (vec(3)/dr3) - REAL(ivec(3), KIND=dp)
++      ! position in units of the grid spacings along the cell vectors
++      vec_grid = MATMUL(pw%pw_grid%dh_inv, vec)
++      ivec = FLOOR(vec_grid)
++      xd1 = vec_grid(1) - REAL(ivec(1), KIND=dp)
++      xd2 = vec_grid(2) - REAL(ivec(2), KIND=dp)
++      xd3 = vec_grid(3) - REAL(ivec(3), KIND=dp)
+       grid => pw%array(:, :, :)
+       bo = pw%pw_grid%bounds
+       bo_l = pw%pw_grid%bounds_local
+@@ -3432,10 +3428,10 @@ CONTAINS
+       v3d = -2.0_dp + 4.0_dp*r1 - 1.5_dp*r2
+       v4d = 0.5_dp*u2
+ 
+-      t1 = t1d*dr1i
+-      t2 = t2d*dr1i
+-      t3 = t3d*dr1i
+-      t4 = t4d*dr1i
++      t1 = t1d
++      t2 = t2d
++      t3 = t3d
++      t4 = t4d
+       s1 = s1o
+       s2 = s2o
+       s3 = s3o
+@@ -3465,10 +3461,10 @@ CONTAINS
+       t2 = t2o
+       t3 = t3o
+       t4 = t4o
+-      s1 = s1d*dr2i
+-      s2 = s2d*dr2i
+-      s3 = s3d*dr2i
+-      s4 = s4d*dr2i
++      s1 = s1d
++      s2 = s2d
++      s3 = s3d
++      s4 = s4d
+       v1 = v1o
+       v2 = v2o
+       v3 = v3o
+@@ -3498,10 +3494,10 @@ CONTAINS
+       s2 = s2o
+       s3 = s3o
+       s4 = s4o
+-      v1 = v1d*dr3i
+-      v2 = v2d*dr3i
+-      v3 = v3d*dr3i
+-      v4 = v4d*dr3i
++      v1 = v1d
++      v2 = v2d
++      v3 = v3d
++      v4 = v4d
+       val(3) = ((box(1, 1, 1)*t1 + box(2, 1, 1)*t2 + box(3, 1, 1)*t3 + box(4, 1, 1)*t4)*s1 + &
+                 (box(1, 2, 1)*t1 + box(2, 2, 1)*t2 + box(3, 2, 1)*t3 + box(4, 2, 1)*t4)*s2 + &
+                 (box(1, 3, 1)*t1 + box(2, 3, 1)*t2 + box(3, 3, 1)*t3 + box(4, 3, 1)*t4)*s3 + &
+@@ -3519,6 +3515,9 @@ CONTAINS
+                 (box(1, 3, 4)*t1 + box(2, 3, 4)*t2 + box(3, 3, 4)*t3 + box(4, 3, 4)*t4)*s3 + &
+                 (box(1, 4, 4)*t1 + box(2, 4, 4)*t2 + box(3, 4, 4)*t3 + box(4, 4, 4)*t4)*s4)*v4
+ 
++      ! derivatives along the cell vectors -> derivatives along x, y and z
++      val = MATMUL(val, pw%pw_grid%dh_inv)
++
+       IF (my_mpsum) CALL pw%pw_grid%para%group%sum(val)
+ 
+    END FUNCTION Eval_d_Interp_Spl3_pbc
+diff --git a/src/pw/rs_methods.F b/src/pw/rs_methods.F
+index ef7efc5c7..31c85d8ff 100644
+--- a/src/pw/rs_methods.F
++++ b/src/pw/rs_methods.F
+@@ -14,7 +14,6 @@
+ MODULE rs_methods
+ 
+    USE kinds,                           ONLY: dp
+-   USE mathlib,                         ONLY: get_diag
+    USE pw_grid_types,                   ONLY: pw_grid_type
+    USE pw_methods,                      ONLY: pw_integrate_function,&
+                                               pw_scale,&
+@@ -68,7 +67,8 @@ CONTAINS
+ 
+       INTEGER                                            :: handle, i, j, k
+       INTEGER, DIMENSION(3)                              :: lb, ub
+-      REAL(KIND=dp), DIMENSION(3)                        :: h
++      REAL(KIND=dp), DIMENSION(3)                        :: df_abc
++      REAL(KIND=dp), DIMENSION(3, 3)                     :: abc_to_xyz
+       REAL(KIND=dp), DIMENSION(:, :, :), POINTER         :: drdx, drdy, drdz, r
+       TYPE(realspace_grid_desc_type), POINTER            :: rs_desc
+       TYPE(realspace_grid_type), DIMENSION(3)            :: drs_grid
+@@ -90,17 +90,20 @@ CONTAINS
+       drdy => drs_grid(2)%r
+       drdz => drs_grid(3)%r
+ 
+-      ! 3-point stencil central differences
+-      h(1:3) = 2.0_dp*SIGN(f%pw_grid%dr(1:3), get_diag(f%pw_grid%dh))
++      ! 3-point stencil central differences along the cell vectors, converted to derivatives along x, y and z
++      abc_to_xyz(:, :) = f%pw_grid%dh_inv/2.0_dp
+ !$OMP     PARALLEL DO DEFAULT(NONE) &
+-!$OMP                 PRIVATE(i,j,k) &
+-!$OMP                 SHARED(drdx,drdy,drdz,h,lb,r,ub)
++!$OMP                 PRIVATE(i,j,k,df_abc) &
++!$OMP                 SHARED(drdx,drdy,drdz,abc_to_xyz,lb,r,ub)
+       DO k = lb(3), ub(3)
+          DO j = lb(2), ub(2)
+             DO i = lb(1), ub(1)
+-               drdx(i, j, k) = (r(i + 1, j, k) - r(i - 1, j, k))/h(1)
+-               drdy(i, j, k) = (r(i, j + 1, k) - r(i, j - 1, k))/h(2)
+-               drdz(i, j, k) = (r(i, j, k + 1) - r(i, j, k - 1))/h(3)
++               df_abc(1) = r(i + 1, j, k) - r(i - 1, j, k)
++               df_abc(2) = r(i, j + 1, k) - r(i, j - 1, k)
++               df_abc(3) = r(i, j, k + 1) - r(i, j, k - 1)
++               drdx(i, j, k) = DOT_PRODUCT(abc_to_xyz(:, 1), df_abc)
++               drdy(i, j, k) = DOT_PRODUCT(abc_to_xyz(:, 2), df_abc)
++               drdz(i, j, k) = DOT_PRODUCT(abc_to_xyz(:, 3), df_abc)
+             END DO
+          END DO
+       END DO
+@@ -137,7 +140,8 @@ CONTAINS
+ 
+       INTEGER                                            :: handle, i, j, k
+       INTEGER, DIMENSION(3)                              :: lb, ub
+-      REAL(KIND=dp), DIMENSION(3)                        :: h
++      REAL(KIND=dp), DIMENSION(3)                        :: df_abc
++      REAL(KIND=dp), DIMENSION(3, 3)                     :: abc_to_xyz
+       REAL(KIND=dp), DIMENSION(:, :, :), POINTER         :: drdx, drdy, drdz, r
+       TYPE(realspace_grid_desc_type), POINTER            :: rs_desc
+       TYPE(realspace_grid_type), DIMENSION(3)            :: drs_grid
+@@ -159,17 +163,20 @@ CONTAINS
+       drdy => drs_grid(2)%r
+       drdz => drs_grid(3)%r
+ 
+-      ! 5-point stencil central differences
+-      h(1:3) = 12.0_dp*SIGN(f%pw_grid%dr(1:3), get_diag(f%pw_grid%dh))
++      ! 5-point stencil central differences along the cell vectors, converted to derivatives along x, y and z
++      abc_to_xyz(:, :) = f%pw_grid%dh_inv/12.0_dp
+ !$OMP     PARALLEL DO DEFAULT(NONE) &
+-!$OMP                 PRIVATE(i,j,k) &
+-!$OMP                 SHARED(drdx,drdy,drdz,h,lb,r,ub)
++!$OMP                 PRIVATE(i,j,k,df_abc) &
++!$OMP                 SHARED(drdx,drdy,drdz,abc_to_xyz,lb,r,ub)
+       DO k = lb(3), ub(3)
+          DO j = lb(2), ub(2)
+             DO i = lb(1), ub(1)
+-               drdx(i, j, k) = (r(i - 2, j, k) - r(i + 2, j, k) + 8.0_dp*(r(i + 1, j, k) - r(i - 1, j, k)))/h(1)
+-               drdy(i, j, k) = (r(i, j - 2, k) - r(i, j + 2, k) + 8.0_dp*(r(i, j + 1, k) - r(i, j - 1, k)))/h(2)
+-               drdz(i, j, k) = (r(i, j, k - 2) - r(i, j, k + 2) + 8.0_dp*(r(i, j, k + 1) - r(i, j, k - 1)))/h(3)
++               df_abc(1) = r(i - 2, j, k) - r(i + 2, j, k) + 8.0_dp*(r(i + 1, j, k) - r(i - 1, j, k))
++               df_abc(2) = r(i, j - 2, k) - r(i, j + 2, k) + 8.0_dp*(r(i, j + 1, k) - r(i, j - 1, k))
++               df_abc(3) = r(i, j, k - 2) - r(i, j, k + 2) + 8.0_dp*(r(i, j, k + 1) - r(i, j, k - 1))
++               drdx(i, j, k) = DOT_PRODUCT(abc_to_xyz(:, 1), df_abc)
++               drdy(i, j, k) = DOT_PRODUCT(abc_to_xyz(:, 2), df_abc)
++               drdz(i, j, k) = DOT_PRODUCT(abc_to_xyz(:, 3), df_abc)
+             END DO
+          END DO
+       END DO
+@@ -206,7 +213,8 @@ CONTAINS
+ 
+       INTEGER                                            :: handle, i, j, k
+       INTEGER, DIMENSION(3)                              :: lb, ub
+-      REAL(KIND=dp), DIMENSION(3)                        :: h
++      REAL(KIND=dp), DIMENSION(3)                        :: df_abc
++      REAL(KIND=dp), DIMENSION(3, 3)                     :: abc_to_xyz
+       REAL(KIND=dp), DIMENSION(:, :, :), POINTER         :: drdx, drdy, drdz, r
+       TYPE(realspace_grid_desc_type), POINTER            :: rs_desc
+       TYPE(realspace_grid_type), DIMENSION(3)            :: drs_grid
+@@ -228,20 +236,23 @@ CONTAINS
+       drdy => drs_grid(2)%r
+       drdz => drs_grid(3)%r
+ 
+-      ! 7-point stencil central differences
+-      h(1:3) = 60.0_dp*SIGN(f%pw_grid%dr(1:3), get_diag(f%pw_grid%dh))
++      ! 7-point stencil central differences along the cell vectors, converted to derivatives along x, y and z
++      abc_to_xyz(:, :) = f%pw_grid%dh_inv/60.0_dp
+ !$OMP     PARALLEL DO DEFAULT(NONE) &
+-!$OMP                 PRIVATE(i,j,k) &
+-!$OMP                 SHARED(drdx,drdy,drdz,h,lb,r,ub)
++!$OMP                 PRIVATE(i,j,k,df_abc) &
++!$OMP                 SHARED(drdx,drdy,drdz,abc_to_xyz,lb,r,ub)
+       DO k = lb(3), ub(3)
+          DO j = lb(2), ub(2)
+             DO i = lb(1), ub(1)
+-               drdx(i, j, k) = (r(i + 3, j, k) - r(i - 3, j, k) + 9.0_dp*(r(i - 2, j, k) - r(i + 2, j, k)) + &
+-                                45.0_dp*(r(i + 1, j, k) - r(i - 1, j, k)))/h(1)
+-               drdy(i, j, k) = (r(i, j + 3, k) - r(i, j - 3, k) + 9.0_dp*(r(i, j - 2, k) - r(i, j + 2, k)) + &
+-                                45.0_dp*(r(i, j + 1, k) - r(i, j - 1, k)))/h(2)
+-               drdz(i, j, k) = (r(i, j, k + 3) - r(i, j, k - 3) + 9.0_dp*(r(i, j, k - 2) - r(i, j, k + 2)) + &
+-                                45.0_dp*(r(i, j, k + 1) - r(i, j, k - 1)))/h(3)
++               df_abc(1) = r(i + 3, j, k) - r(i - 3, j, k) + 9.0_dp*(r(i - 2, j, k) - r(i + 2, j, k)) + &
++                           45.0_dp*(r(i + 1, j, k) - r(i - 1, j, k))
++               df_abc(2) = r(i, j + 3, k) - r(i, j - 3, k) + 9.0_dp*(r(i, j - 2, k) - r(i, j + 2, k)) + &
++                           45.0_dp*(r(i, j + 1, k) - r(i, j - 1, k))
++               df_abc(3) = r(i, j, k + 3) - r(i, j, k - 3) + 9.0_dp*(r(i, j, k - 2) - r(i, j, k + 2)) + &
++                           45.0_dp*(r(i, j, k + 1) - r(i, j, k - 1))
++               drdx(i, j, k) = DOT_PRODUCT(abc_to_xyz(:, 1), df_abc)
++               drdy(i, j, k) = DOT_PRODUCT(abc_to_xyz(:, 2), df_abc)
++               drdz(i, j, k) = DOT_PRODUCT(abc_to_xyz(:, 3), df_abc)
+             END DO
+          END DO
+       END DO
+@@ -289,7 +300,7 @@ CONTAINS
+ 
+       CALL timeset(routineN, handle)
+ 
+-      IF (ANY(get_diag(pw_grid%dh) < 0.0_dp)) THEN
++      IF (.NOT. pw_grid%orthorhombic) THEN
+          CALL cp_abort(__LOCATION__, &
+                        "The Dirichlet and dielectric regions of the implicit Poisson solver are "// &
+                        "implemented only for cell vectors A, B, C along +x, +y, +z.")
+diff --git a/src/qs_active_space_methods.F b/src/qs_active_space_methods.F
+index d781f9d39..3e6b5bfeb 100644
+--- a/src/qs_active_space_methods.F
++++ b/src/qs_active_space_methods.F
+@@ -16,7 +16,7 @@ MODULE qs_active_space_methods
+                          get_admm_env, &
+                          admm_env_release
+    USE atomic_kind_types, ONLY: atomic_kind_type
+-   USE cell_types, ONLY: cell_type, use_perd_none, use_perd_xyz
++   USE cell_types, ONLY: cell_type, plane_distance, use_perd_none, use_perd_xyz
+    USE cell_methods, ONLY: init_cell, set_cell_param, write_cell_low
+    USE cp_blacs_env, ONLY: cp_blacs_env_type, cp_blacs_env_create, cp_blacs_env_release, BLACS_GRID_SQUARE
+    USE cp_control_types, ONLY: dft_control_type, qs_control_type
+@@ -1634,7 +1634,7 @@ CONTAINS
+       LOGICAL                                            :: print1, print2, &
+                                                             skip_load_balance_distributed
+       REAL(KIND=dp)                                      :: dvol, erint, pair_int, &
+-                                                            progression_factor, rc, rsize, t1, t2
++                                                            progression_factor, rsize, t1, t2
+       REAL(KIND=dp), ALLOCATABLE, DIMENSION(:)           :: eri
+       TYPE(atomic_kind_type), DIMENSION(:), POINTER      :: atomic_kind_set
+       TYPE(cell_type), POINTER                           :: cell
+@@ -1764,12 +1764,9 @@ CONTAINS
+ 
+          ! set the cutoff radius for the Greens function in case we use ANALYTIC Poisson solver
+          CALL get_qs_env(qs_env, cell=cell)
+-         rc = ABS(cell%hmat(1, 1))
+-         DO iwa1 = 1, 3
+-            ! TODO: I think this is not the largest possible radius inscribed in the cell
+-            rc = MIN(rc, 0.5_dp*ABS(cell%hmat(iwa1, iwa1)))
+-         END DO
+-         poisson_env%green_fft%radius = rc
++         ! largest sphere inside the cell
++         poisson_env%green_fft%radius = 0.5_dp*MIN(plane_distance(1, 0, 0, cell), plane_distance(0, 1, 0, cell), &
++                                                   plane_distance(0, 0, 1, cell))
+ 
+          ! Overwrite the Greens function with the one we want
+          CALL pw_eri_green_create(poisson_env%green_fft, eri_env)
+diff --git a/src/qs_external_potential.F b/src/qs_external_potential.F
+index 0d97d13b4..3269e0f42 100644
+--- a/src/qs_external_potential.F
++++ b/src/qs_external_potential.F
+@@ -29,7 +29,6 @@ MODULE qs_external_potential
+                                               default_string_length,&
+                                               dp,&
+                                               int_8
+-   USE mathlib,                         ONLY: get_diag
+    USE maxwell_solver_interface,        ONLY: maxwell_solver
+    USE message_passing,                 ONLY: mp_comm_type
+    USE particle_types,                  ONLY: particle_type
+@@ -74,9 +73,8 @@ CONTAINS
+       INTEGER(KIND=int_8)                                :: npoints
+       INTEGER, DIMENSION(2, 3)                           :: bo_global, bo_local
+       REAL(KIND=dp)                                      :: dvol, scaling_factor
+-      REAL(KIND=dp), ALLOCATABLE, DIMENSION(:)           :: efunc, grid_p_i, grid_p_j, grid_p_k
++      REAL(KIND=dp), ALLOCATABLE, DIMENSION(:)           :: efunc
+       REAL(KIND=dp), ALLOCATABLE, DIMENSION(:, :)        :: grid_p
+-      REAL(KIND=dp), DIMENSION(3)                        :: dr
+       TYPE(dft_control_type), POINTER                    :: dft_control
+       TYPE(pw_r3d_rs_type), POINTER                      :: v_ee
+       TYPE(section_vals_type), POINTER                   :: ext_pot_section, input
+@@ -100,7 +98,6 @@ CONTAINS
+                CALL get_qs_env(qs_env, input=input)
+                ext_pot_section => section_vals_get_subs_vals(input, "DFT%EXTERNAL_POTENTIAL")
+ 
+-               dr = SIGN(v_ee%pw_grid%dr, get_diag(v_ee%pw_grid%dh))
+                dvol = v_ee%pw_grid%dvol
+                CALL pw_zero(v_ee)
+ 
+@@ -112,34 +109,17 @@ CONTAINS
+                          INT(bo_local(2, 3) - bo_local(1, 3) + 1, KIND=int_8)
+                ALLOCATE (efunc(npoints))
+                ALLOCATE (grid_p(3, npoints))
+-               ALLOCATE (grid_p_i(bo_local(1, 1):bo_local(2, 1)))
+-               ALLOCATE (grid_p_j(bo_local(1, 2):bo_local(2, 2)))
+-               ALLOCATE (grid_p_k(bo_local(1, 3):bo_local(2, 3)))
+-
+-               DO i = bo_local(1, 1), bo_local(2, 1)
+-                  grid_p_i(i) = (i - bo_global(1, 1))*dr(1)
+-               END DO
+-               DO j = bo_local(1, 2), bo_local(2, 2)
+-                  grid_p_j(j) = (j - bo_global(1, 2))*dr(2)
+-               END DO
+-               DO k = bo_local(1, 3), bo_local(2, 3)
+-                  grid_p_k(k) = (k - bo_global(1, 3))*dr(3)
+-               END DO
+ 
+                npoints = 0
+                DO k = bo_local(1, 3), bo_local(2, 3)
+                   DO j = bo_local(1, 2), bo_local(2, 2)
+                      DO i = bo_local(1, 1), bo_local(2, 1)
+                         npoints = npoints + 1
+-                        grid_p(1, npoints) = grid_p_i(i)
+-                        grid_p(2, npoints) = grid_p_j(j)
+-                        grid_p(3, npoints) = grid_p_k(k)
++                        grid_p(:, npoints) = MATMUL(v_ee%pw_grid%dh, REAL([i, j, k] - bo_global(1, :), KIND=dp))
+                      END DO
+                   END DO
+                END DO
+ 
+-               DEALLOCATE (grid_p_i, grid_p_j, grid_p_k)
+-
+                CALL get_external_potential(grid_p, ext_pot_section, func=efunc)
+ 
+                npoints = 0
+@@ -240,11 +220,7 @@ CONTAINS
+             DO iatom = 1, natom
+                atom_a = list(iatom)
+                nparticles = nparticles + 1
+-               !pbc returns r(i) in range [-cell%hmat(i,i)/2, cell%hmat(i,i)/2]
+-               !for periodic dimensions (assuming the cell is orthorombic).
+-               !This is not consistent with the potential on grid, where r(i) is
+-               !in range [0, cell%hmat(i,i)]
+-               !Use new pbc function with switch positive_range=.TRUE.
++               ! the potential on the grid is defined for scaled coordinates in [0,1)
+                r(:, nparticles) = pbc(particle_set(atom_a)%r(:), cell, positive_range=.TRUE.)
+             END DO
+          END DO
+@@ -378,17 +354,17 @@ CONTAINS
+ 
+       CHARACTER(LEN=*), PARAMETER :: routineN = 'interpolate_external_potential'
+ 
+-      INTEGER                                            :: buffer_i, buffer_j, buffer_k, &
+-                                                            data_source, fd_extra_point, handle, &
+-                                                            i, i_pbc, ip, j, j_pbc, k, k_pbc, &
+-                                                            my_rank, num_pe, tag
++      INTEGER                                            :: buffer_i, buffer_j, data_source, &
++                                                            fd_extra_point, handle, i, i_pbc, ip, &
++                                                            j, j_pbc, k, my_rank, num_pe, tag
++      INTEGER, ALLOCATABLE, DIMENSION(:)                 :: k_pbc
+       INTEGER, DIMENSION(3)                              :: lbounds, lbounds_local, lower_inds, &
+                                                             ubounds, ubounds_local, upper_inds
+       LOGICAL                                            :: check, my_force
+       REAL(KIND=dp), ALLOCATABLE, DIMENSION(:)           :: bcast_buffer
+       REAL(KIND=dp), ALLOCATABLE, DIMENSION(:, :, :)     :: grid_buffer
+       REAL(KIND=dp), ALLOCATABLE, DIMENSION(:, :, :, :)  :: dgrid
+-      REAL(KIND=dp), DIMENSION(3)                        :: dr, subgrid_origin
++      REAL(KIND=dp), DIMENSION(3)                        :: norm_r, r_grid
+       TYPE(mp_comm_type)                                 :: gid
+ 
+       CALL timeset(routineN, handle)
+@@ -415,18 +391,21 @@ CONTAINS
+       num_pe = grid%pw_grid%para%group%num_pe
+       tag = 1
+ 
+-      dr = SIGN(grid%pw_grid%dr, get_diag(grid%pw_grid%dh))
++      ! position in units of the grid spacings along the cell vectors
++      r_grid = MATMUL(grid%pw_grid%dh_inv, r)
+       lbounds = grid%pw_grid%bounds(1, :)
+       ubounds = grid%pw_grid%bounds(2, :)
+       lbounds_local = grid%pw_grid%bounds_local(1, :)
+       ubounds_local = grid%pw_grid%bounds_local(2, :)
+ 
+       ! Determine the indices of grid points that are needed
+-      lower_inds = lbounds + FLOOR(r/dr) - fd_extra_point
++      lower_inds = lbounds + FLOOR(r_grid) - fd_extra_point
+       upper_inds = lower_inds + 1 + 2*fd_extra_point
+ 
++      ! If index is out of global bounds, assume periodic boundary conditions
++      ALLOCATE (k_pbc(SIZE(bcast_buffer)))
++      k_pbc(:) = pbc_index([(k, k=lower_inds(3), upper_inds(3))], lbounds(3), ubounds(3))
+       DO i = lower_inds(1), upper_inds(1)
+-         ! If index is out of global bounds, assume periodic boundary conditions
+          i_pbc = pbc_index(i, lbounds(1), ubounds(1))
+          buffer_i = i - lower_inds(1) + 1 - fd_extra_point
+          DO j = lower_inds(2), upper_inds(2)
+@@ -445,40 +424,30 @@ CONTAINS
+                      EXIT
+                   END IF
+                END DO
+-               IF (my_rank == data_source) THEN
+-                  IF (lower_inds(3) >= lbounds(3) .AND. upper_inds(3) <= ubounds(3)) THEN
+-                     bcast_buffer(:) = &
+-                        grid%array(i_pbc, j_pbc, lower_inds(3):upper_inds(3))
+-                  ELSE
+-                     DO k = lower_inds(3), upper_inds(3)
+-                        k_pbc = pbc_index(k, lbounds(3), ubounds(3))
+-                        buffer_k = k - lower_inds(3) + 1 - fd_extra_point
+-                        bcast_buffer(buffer_k) = &
+-                           grid%array(i_pbc, j_pbc, k_pbc)
+-                     END DO
+-                  END IF
+-               END IF
++               IF (my_rank == data_source) bcast_buffer(:) = grid%array(i_pbc, j_pbc, k_pbc(:))
+                ! data_source sends data to everyone
+                CALL gid%bcast(bcast_buffer, data_source)
+                grid_buffer(buffer_i, buffer_j, :) = bcast_buffer
+             ELSE
+-               grid_buffer(buffer_i, buffer_j, :) = grid%array(i_pbc, j_pbc, lower_inds(3):upper_inds(3))
++               grid_buffer(buffer_i, buffer_j, :) = grid%array(i_pbc, j_pbc, k_pbc(:))
+             END IF
+          END DO
+       END DO
+ 
+       ! Now that all the processes have local external potential data around r,
+       ! interpolate the value at r
+-      subgrid_origin = (lower_inds - lbounds + fd_extra_point)*dr
+-      func = trilinear_interpolation(r, grid_buffer(1:2, 1:2, 1:2), subgrid_origin, dr)
++      norm_r = r_grid - FLOOR(r_grid)
++      func = trilinear_interpolation(norm_r, grid_buffer(1:2, 1:2, 1:2))
+ 
+       ! If the derivative of the potential is needed, approximate the derivative at grid
+       ! points using finite differences, and then interpolate the value at r
+       IF (my_force) THEN
+-         CALL d_finite_difference(grid_buffer, dr, dgrid)
++         CALL d_finite_difference(grid_buffer, dgrid)
+          DO i = 1, 3
+-            dfunc(i) = trilinear_interpolation(r, dgrid(:, :, :, i), subgrid_origin, dr)
++            dfunc(i) = trilinear_interpolation(norm_r, dgrid(:, :, :, i))
+          END DO
++         ! derivatives along the cell vectors -> derivatives along x, y and z
++         dfunc(1:3) = MATMUL(dfunc(1:3), grid%pw_grid%dh_inv)
+          DEALLOCATE (dgrid)
+       END IF
+ 
+@@ -488,14 +457,12 @@ CONTAINS
+ 
+ ! **************************************************************************************************
+ !> \brief       subroutine that uses finite differences to approximate the partial
+-!>              derivatives of the potential based on the given values on grid
++!>              derivatives of the potential along the cell vectors, per grid spacing
+ !> \param grid  tiny bit of external potential vee
+-!> \param dr    step size for finite difference
+ !> \param dgrid derivatives of grid
+ ! **************************************************************************************************
+-   PURE SUBROUTINE d_finite_difference(grid, dr, dgrid)
++   PURE SUBROUTINE d_finite_difference(grid, dgrid)
+       REAL(KIND=dp), DIMENSION(0:, 0:, 0:), INTENT(IN)   :: grid
+-      REAL(KIND=dp), DIMENSION(3), INTENT(IN)            :: dr
+       REAL(KIND=dp), DIMENSION(1:, 1:, 1:, :), &
+          INTENT(OUT)                                     :: dgrid
+ 
+@@ -504,9 +471,9 @@ CONTAINS
+       DO i = 1, SIZE(dgrid, 1)
+          DO j = 1, SIZE(dgrid, 2)
+             DO k = 1, SIZE(dgrid, 3)
+-               dgrid(i, j, k, 1) = 0.5_dp*(grid(i + 1, j, k) - grid(i - 1, j, k))/dr(1)
+-               dgrid(i, j, k, 2) = 0.5_dp*(grid(i, j + 1, k) - grid(i, j - 1, k))/dr(2)
+-               dgrid(i, j, k, 3) = 0.5_dp*(grid(i, j, k + 1) - grid(i, j, k - 1))/dr(3)
++               dgrid(i, j, k, 1) = 0.5_dp*(grid(i + 1, j, k) - grid(i - 1, j, k))
++               dgrid(i, j, k, 2) = 0.5_dp*(grid(i, j + 1, k) - grid(i, j - 1, k))
++               dgrid(i, j, k, 3) = 0.5_dp*(grid(i, j, k + 1) - grid(i, j, k - 1))
+             END DO
+          END DO
+       END DO
+@@ -515,21 +482,17 @@ CONTAINS
+ ! **************************************************************************************************
+ !> \brief             trilinear interpolation function that interpolates value at r based
+ !>                    on 2x2x2 grid points around r in subgrid
+-!> \param r           where to interpolate to
++!> \param norm_r      r relative to the first point of subgrid, in units of the grid spacings
+ !> \param subgrid     part of external potential on a grid
+-!> \param origin      center of grid
+-!> \param dr          step size
+ !> \return interpolated value of external potential
+ ! **************************************************************************************************
+-   PURE FUNCTION trilinear_interpolation(r, subgrid, origin, dr) RESULT(value_at_r)
+-      REAL(KIND=dp), DIMENSION(3), INTENT(IN)            :: r
++   PURE FUNCTION trilinear_interpolation(norm_r, subgrid) RESULT(value_at_r)
++      REAL(KIND=dp), DIMENSION(3), INTENT(IN)            :: norm_r
+       REAL(KIND=dp), DIMENSION(:, :, :), INTENT(IN)      :: subgrid
+-      REAL(KIND=dp), DIMENSION(3), INTENT(IN)            :: origin, dr
+       REAL(KIND=dp)                                      :: value_at_r
+ 
+-      REAL(KIND=dp), DIMENSION(3)                        :: norm_r, norm_r_rev
++      REAL(KIND=dp), DIMENSION(3)                        :: norm_r_rev
+ 
+-      norm_r = (r - origin)/dr
+       norm_r_rev = 1 - norm_r
+       value_at_r = subgrid(1, 1, 1)*PRODUCT(norm_r_rev) + &
+                    subgrid(2, 1, 1)*norm_r(1)*norm_r_rev(2)*norm_r_rev(3) + &
+@@ -553,13 +516,7 @@ CONTAINS
+       INTEGER, INTENT(IN)                                :: i, lowbound, upbound
+       INTEGER                                            :: pbc_index
+ 
+-      IF (i < lowbound) THEN
+-         pbc_index = upbound + i - lowbound + 1
+-      ELSE IF (i > upbound) THEN
+-         pbc_index = lowbound + i - upbound - 1
+-      ELSE
+-         pbc_index = i
+-      END IF
++      pbc_index = lowbound + MODULO(i - lowbound, upbound - lowbound + 1)
+    END FUNCTION pbc_index
+ 
+ END MODULE qs_external_potential
+diff --git a/src/surface_dipole.F b/src/surface_dipole.F
+index efa891cac..3b0b65531 100644
+--- a/src/surface_dipole.F
++++ b/src/surface_dipole.F
+@@ -8,7 +8,6 @@
+ ! **************************************************************************************************
+ MODULE surface_dipole
+ 
+-   USE cell_types,                      ONLY: cell_type
+    USE cp_control_types,                ONLY: dft_control_type
+    USE kahan_sum,                       ONLY: accurate_sum
+    USE kinds,                           ONLY: dp
+@@ -21,8 +20,7 @@ MODULE surface_dipole
+    USE pw_methods,                      ONLY: pw_axpy,&
+                                               pw_integral_ab,&
+                                               pw_scale,&
+-                                              pw_transfer,&
+-                                              pw_zero
++                                              pw_transfer
+    USE pw_pool_types,                   ONLY: pw_pool_p_type,&
+                                               pw_pool_type
+    USE pw_types,                        ONLY: pw_c1d_gs_type,&
+@@ -64,14 +62,13 @@ CONTAINS
+ 
+       INTEGER                                            :: handle, i, i_above, i_below, &
+                                                             idir_surfdip, ilayer_min, ilow, &
+-                                                            index_step_up, irho, ispin, isurf, &
+-                                                            iup, jsurf, width
++                                                            index_step_up, ispin, isurf, iup, j, &
++                                                            jsurf, width
+       INTEGER, DIMENSION(3)                              :: ngrid
+       INTEGER, DIMENSION(:, :), POINTER                  :: bo
+-      REAL(dp) :: cutoff, dh(3, 3), dip_fac, dip_hh, dsurf, height_min, hh, pos_surf_dip, &
+-         rhoav_min, surfarea, vac_above, vac_below, vdip, vdip_fac
+-      REAL(dp), ALLOCATABLE, DIMENSION(:)                :: rhoavsurf
+-      TYPE(cell_type), POINTER                           :: cell
++      REAL(dp)                                           :: dh(3, 3), dip_hh, height_min, rhoav_min, &
++                                                            vac_above, vac_below, vdip, vdip_fac
++      REAL(dp), ALLOCATABLE, DIMENSION(:)                :: rhoavsurf, smoothed_height
+       TYPE(dft_control_type), POINTER                    :: dft_control
+       TYPE(pw_c1d_gs_type), POINTER                      :: rho0_s_gs, rho_core, rhoz_cneo_s_gs
+       TYPE(pw_env_type), POINTER                         :: pw_env
+@@ -84,7 +81,7 @@ CONTAINS
+       TYPE(qs_subsys_type), POINTER                      :: subsys
+ 
+       CALL timeset(routineN, handle)
+-      NULLIFY (cell, dft_control, rho, pw_env, auxbas_pw_pool, &
++      NULLIFY (dft_control, rho, pw_env, auxbas_pw_pool, &
+                pw_pools, subsys, v_hartree_rspace, rho_r, rhoz_cneo_s_gs)
+ 
+       CALL get_qs_env(qs_env, &
+@@ -93,7 +90,6 @@ CONTAINS
+                       rho_core=rho_core, &
+                       rho0_s_gs=rho0_s_gs, &
+                       rhoz_cneo_s_gs=rhoz_cneo_s_gs, &
+-                      cell=cell, &
+                       pw_env=pw_env, &
+                       subsys=subsys, &
+                       v_hartree_rspace=v_hartree_rspace)
+@@ -142,9 +138,6 @@ CONTAINS
+                ! stop surface dipole defined only for slab perpendigular to one of the Cartesian axis
+                CALL cp_abort(__LOCATION__, &
+                              "Dipole correction only for surface perpendicular to one Cartesian axis")
+-!  not properly general, we assume that vectors A, B, and C are along x y and z respectively,
+-!  in the ortorhombic cell, but in principle it does not need to be this way, importan
+-!  is that the cell angles are 90 degrees.
+             END IF
+          END IF
+       END DO
+@@ -185,24 +178,18 @@ CONTAINS
+       CALL pw_scale(wf_r, 1.0_dp/wf_r%pw_grid%vol)
+       rhoavsurf = rhoavsurf/wf_r%pw_grid%vol
+ 
+-      surfarea = ABS(cell%hmat(isurf, isurf)*cell%hmat(jsurf, jsurf) - &
+-                     cell%hmat(isurf, jsurf)*cell%hmat(jsurf, isurf))
+-      dsurf = surfarea/REAL(ngrid(isurf)*ngrid(jsurf), dp)
+-
+       IF (wf_r%pw_grid%para%mode /= PW_MODE_LOCAL) THEN
+          CALL wf_r%pw_grid%para%group%sum(rhoavsurf)
+       END IF
+-      rhoavsurf(ilow:iup) = dsurf*rhoavsurf(ilow:iup)
++      rhoavsurf = rhoavsurf/REAL(ngrid(isurf)*ngrid(jsurf), dp)
+ 
+       ! locate where the vacuum is, and set the reference point for the calculation of the dipole
+-      rhoavsurf(ilow:iup) = rhoavsurf(ilow:iup)/surfarea
+       ! Note: rhosurf has the same dimension as rho
+       IF (dft_control%pos_dir_surf_dip < 0.0_dp) THEN
+          ilayer_min = ilow - 1 + MINLOC(ABS(rhoavsurf(ilow:iup)), 1)
+       ELSE
+-         pos_surf_dip = MODULO(dft_control%pos_dir_surf_dip*bohr, &
+-                               ngrid(idir_surfdip)*dh(idir_surfdip, idir_surfdip))
+-         ilayer_min = ilow + MODULO(NINT(pos_surf_dip/dh(idir_surfdip, idir_surfdip)), ngrid(idir_surfdip))
++         ilayer_min = ilow + MODULO(NINT(dft_control%pos_dir_surf_dip*bohr/dh(idir_surfdip, idir_surfdip)), &
++                                    ngrid(idir_surfdip))
+       END IF
+       rhoav_min = ABS(rhoavsurf(ilayer_min))
+       IF (rhoav_min >= 1.E-5_dp) THEN
+@@ -211,72 +198,38 @@ CONTAINS
+ 
+       height_min = REAL((ilayer_min - ilow), dp)*dh(idir_surfdip, idir_surfdip)
+ 
+-!   surface dipole form average rhoavsurf
+-!   \sum_i NjdjNkdkdi rhoav_i (i-imin)di
+-      dip_hh = 0.0_dp
+-      dip_fac = wf_r%pw_grid%vol*dh(idir_surfdip, idir_surfdip)/REAL(ngrid(idir_surfdip), dp)
+-
+-      DO i = ilayer_min + 1, ilayer_min + ngrid(idir_surfdip)
+-         hh = REAL((i - ilayer_min), dp)
+-         IF (i > iup) THEN
+-            irho = i - ngrid(idir_surfdip)
+-         ELSE
+-            irho = i
+-         END IF
+-! introduce a cutoff function to smoothen the edges
+-         IF (ABS(irho - ilayer_min) > width) THEN
+-            cutoff = 1.0_dp
+-         ELSE
+-            cutoff = ABS(SIN(0.5_dp*pi*REAL(ABS(irho - ilayer_min), dp)/REAL(width, dp)))
+-         END IF
+-         dip_hh = dip_hh + rhoavsurf(irho)*hh*dip_fac*cutoff
++!   Height of the grid planes relative to the point opposite the dipole correction plane, smoothed to
++!   zero within width grid points on both sides of this plane. The dipole and the dipole potential
++!   use the same height, so that the potential is the derivative of the energy.
++      ALLOCATE (smoothed_height(ilow:iup))
++      DO i = ilow, iup
++         j = MODULO(i - ilayer_min, ngrid(idir_surfdip))
++         smoothed_height(i) = (REAL(j, dp) - 0.5_dp*REAL(ngrid(idir_surfdip), dp))*dh(idir_surfdip, idir_surfdip)* &
++                              SIN(0.5_dp*pi*REAL(MIN(j, ngrid(idir_surfdip) - j, width), dp)/REAL(width, dp))
+       END DO
+ 
++!   surface dipole from average rhoavsurf
++      dip_hh = SUM(rhoavsurf*smoothed_height)*wf_r%pw_grid%vol/REAL(ngrid(idir_surfdip), dp)
++
+       DEALLOCATE (rhoavsurf)
+ ! for printing purposes [SGh]
+       qs_env%surface_dipole_moment = dip_hh/bohr
+       qs_env%surface_dipole_ref_pos = height_min/bohr
+ 
+ !    Calculation of the dipole potential as a function of the perpendicular coordinate
+-      CALL pw_zero(vdip_r)
+-      vdip_fac = dip_hh*4.0_dp*pi
+-
+-      ! SIGN: the grid index decreases with height if the cell vector points along the negative axis.
+-      DO i = ilayer_min + 1, ilayer_min + ngrid(idir_surfdip)
+-         hh = REAL((i - ilayer_min), dp)*dh(idir_surfdip, idir_surfdip)
+-         vdip = vdip_fac*(-0.5_dp + (hh/cell%hmat(idir_surfdip, idir_surfdip)))* &
+-                SIGN(v_hartree_rspace%pw_grid%dvol, dh(idir_surfdip, idir_surfdip))/surfarea
+-         IF (i > iup) THEN
+-            irho = i - ngrid(idir_surfdip)
+-         ELSE
+-            irho = i
+-         END IF
+-! introduce a cutoff function to smoothen the edges
+-         IF (ABS(irho - ilayer_min) > width) THEN
+-            cutoff = 1.0_dp
+-         ELSE
+-            cutoff = ABS(SIN(0.5_dp*pi*REAL(ABS(irho - ilayer_min), dp)/REAL(width, dp)))
+-         END IF
+-         vdip = vdip*cutoff
++      vdip_fac = 4.0_dp*pi*dip_hh/wf_r%pw_grid%vol*v_hartree_rspace%pw_grid%dvol
+ 
++      DO i = bo(1, idir_surfdip), bo(2, idir_surfdip)
++         vdip = vdip_fac*smoothed_height(i)
+          IF (idir_surfdip == 3) THEN
+-            IF (irho >= bo(1, 3) .AND. irho <= bo(2, 3)) THEN
+-               vdip_r%array(bo(1, 1):bo(2, 1), bo(1, 2):bo(2, 2), irho) = &
+-                  vdip_r%array(bo(1, 1):bo(2, 1), bo(1, 2):bo(2, 2), irho) + vdip
+-            END IF
++            vdip_r%array(bo(1, 1):bo(2, 1), bo(1, 2):bo(2, 2), i) = vdip
+          ELSE IF (idir_surfdip == 2) THEN
+-            IF (irho >= bo(1, 2) .AND. irho <= bo(2, 2)) THEN
+-               vdip_r%array(bo(1, 1):bo(2, 1), irho, bo(1, 3):bo(2, 3)) = &
+-                  vdip_r%array(bo(1, 1):bo(2, 1), irho, bo(1, 3):bo(2, 3)) + vdip
+-            END IF
++            vdip_r%array(bo(1, 1):bo(2, 1), i, bo(1, 3):bo(2, 3)) = vdip
+          ELSE
+-            IF (irho >= bo(1, 1) .AND. irho <= bo(2, 1)) THEN
+-               vdip_r%array(irho, bo(1, 2):bo(2, 2), bo(1, 3):bo(2, 3)) = &
+-                  vdip_r%array(irho, bo(1, 2):bo(2, 2), bo(1, 3):bo(2, 3)) + vdip
+-            END IF
++            vdip_r%array(i, bo(1, 2):bo(2, 2), bo(1, 3):bo(2, 3)) = vdip
+          END IF
+-
+       END DO
++      DEALLOCATE (smoothed_height)
+ 
+ !    Dipole correction contribution to the energy
+       energy%surf_dipole = 0.5_dp*pw_integral_ab(vdip_r, wf_r, just_sum=.TRUE.)
+@@ -288,6 +241,7 @@ CONTAINS
+ !    dipole correction reference plane. Note: v_hartree_rspace does not carry the GAPW one-center
+ !    (hard/soft) corrections, but those are localized on the atoms and vanish at these sampling
+ !    points, which by construction lie in the vacuum.
++      ! the grid index decreases with height if the cell vector points along the negative axis
+       index_step_up = NINT(SIGN(1.0_dp, dh(idir_surfdip, idir_surfdip)))
+       i_below = ilow + MODULO(ilayer_min - index_step_up - ilow, ngrid(idir_surfdip))
+       i_above = ilow + MODULO(ilayer_min + index_step_up - ilow, ngrid(idir_surfdip))
+diff --git a/tests/QS/regtest-corr_dipm/TEST_FILES.toml b/tests/QS/regtest-corr_dipm/TEST_FILES.toml
+index 4e85888fc..c24eae7d4 100644
+--- a/tests/QS/regtest-corr_dipm/TEST_FILES.toml
++++ b/tests/QS/regtest-corr_dipm/TEST_FILES.toml
+@@ -2,6 +2,6 @@
+ # the second field tells which option from cp2k/tests/TEST_TYPES must be grepped to verify the results
+ # 3rd field ---> tolerance
+ # 4th field ---> reference result
+-"run-corr_dipm-RKS.inp" = [{matcher = "M089", tol = 1e-04, ref = 0.0002025426}]
+-"run-corr_dipm-UKS.inp" = [{matcher = "M089", tol = 1e-04, ref = 0.0002023505}]
++"run-corr_dipm-RKS.inp" = [{matcher = "M089", tol = 1e-04, ref = 0.0002024374}]
++"run-corr_dipm-UKS.inp" = [{matcher = "M089", tol = 1e-04, ref = 0.0002015292}]
+ #EOF
+diff --git a/tests/QS/regtest-gpw-4/NO2-EFG-1_yzx.inp b/tests/QS/regtest-gpw-4/NO2-EFG-1_yzx.inp
+new file mode 100644
+index 000000000..fa3e4a4f2
+--- /dev/null
++++ b/tests/QS/regtest-gpw-4/NO2-EFG-1_yzx.inp
+@@ -0,0 +1,53 @@
++&GLOBAL
++  PRINT_LEVEL LOW
++  PROJECT NO2-EFG-1_yzx
++  RUN_TYPE WFN_OPT
++&END GLOBAL
++
++&FORCE_EVAL
++  &DFT
++    BASIS_SET_FILE_NAME GTH_BASIS_SETS
++    LSD
++    POTENTIAL_FILE_NAME GTH_POTENTIALS
++    &MGRID
++      CUTOFF 100
++    &END MGRID
++    &PRINT
++      &ELECTRIC_FIELD_GRADIENT
++        DEBUG
++        INTERPOLATION
++      &END ELECTRIC_FIELD_GRADIENT
++    &END PRINT
++    &QS
++    &END QS
++    &SCF
++      IGNORE_CONVERGENCE_FAILURE
++      MAX_SCF 4
++      SCF_GUESS ATOMIC
++    &END SCF
++    &XC
++      &XC_FUNCTIONAL PADE
++      &END XC_FUNCTIONAL
++    &END XC
++  &END DFT
++  &SUBSYS
++    &CELL
++      A 0.0 6.0 0.0
++      B 0.0 0.0 6.4
++      C 6.0 0.0 0.0
++    &END CELL
++    &COORD
++      N 3.000000  0.000000  0.000000
++      O 3.000000  0.000000  1.207900
++      O 3.872252  0.000000 -0.835583
++    &END COORD
++    &KIND N
++      BASIS_SET DZVP-GTH
++      POTENTIAL GTH-PADE-q5
++    &END KIND
++    &KIND O
++      BASIS_SET DZVP-GTH
++      POTENTIAL GTH-PADE-q6
++    &END KIND
++  &END SUBSYS
++&END FORCE_EVAL
+diff --git a/tests/QS/regtest-gpw-4/TEST_FILES.toml b/tests/QS/regtest-gpw-4/TEST_FILES.toml
+index 17fcecf51..71fbd7a12 100644
+--- a/tests/QS/regtest-gpw-4/TEST_FILES.toml
++++ b/tests/QS/regtest-gpw-4/TEST_FILES.toml
+@@ -51,6 +51,8 @@
+ "H2O_wavelet_YZ.inp"     = [{matcher = "E_total", tol = 3e-14, ref = -16.58705135157571}]
+ #function to compute splined values - distributed grids
+ "NO2-EFG-1.inp"          = [{matcher = "M019", tol = 7e-09, ref = 0.2895206349779316}]
++# cell vectors A, B, C along y, z, x: reference value of ABC 6.0 6.0 6.4 with A, B, C along x, y, z
++"NO2-EFG-1_yzx.inp"      = [{matcher = "M019", tol = 1e-07, ref = 3.920234702129839}]
+ "H2O-8.inp"              = [{matcher = "E_total", tol = 6e-13, ref = -16.99998002342145}]
+ "H2O-9.inp"              = [{matcher = "E_total", tol = 5e-13, ref = -17.16151288984377}]
+ # a system with a very small (1x1) KS matrix
+diff --git a/tests/QS/regtest-nonortho/H2O_cell_vectors_along_yzx.inp b/tests/QS/regtest-nonortho/H2O_cell_vectors_along_yzx.inp
+new file mode 100644
+index 000000000..fceb3a2bb
+--- /dev/null
++++ b/tests/QS/regtest-nonortho/H2O_cell_vectors_along_yzx.inp
+@@ -0,0 +1,64 @@
++# The cell vectors A, B and C point along y, z and x. The total energy has to be the same as with
++# A, B and C along x, y and z. This checks an external potential, which depends on the position, and
++# the gradients that the SCCS model calculates with finite differences along the cell vectors.
++&GLOBAL
++  PRINT_LEVEL LOW
++  PROJECT H2O_cell_vectors_along_yzx
++  RUN_TYPE ENERGY
++&END GLOBAL
++
++&FORCE_EVAL
++  METHOD Quickstep
++  &DFT
++    BASIS_SET_FILE_NAME BASIS_SET
++    POTENTIAL_FILE_NAME POTENTIAL
++    &EXTERNAL_POTENTIAL
++      FUNCTION A*SIN(2*3.14159265358979*X/B)
++      PARAMETERS A B
++      VALUES [eV] 1.0 [angstrom] 5.0
++    &END EXTERNAL_POTENTIAL
++    &MGRID
++      CUTOFF 200
++      &RS_GRID
++        DISTRIBUTION_TYPE DISTRIBUTED
++      &END RS_GRID
++    &END MGRID
++    &QS
++      EPS_DEFAULT 1.0E-10
++    &END QS
++    &SCCS
++      DERIVATIVE_METHOD CD5
++      EPS_SCCS 1.0E-6
++      EPS_SCF 0.3
++    &END SCCS
++    &SCF
++      EPS_SCF 1.0E-6
++      MAX_SCF 30
++      SCF_GUESS ATOMIC
++    &END SCF
++    &XC
++      &XC_FUNCTIONAL PADE
++      &END XC_FUNCTIONAL
++    &END XC
++  &END DFT
++  &SUBSYS
++    &CELL
++      A 0.0 5.0 0.0
++      B 0.0 0.0 5.4
++      C 5.0 0.0 0.0
++    &END CELL
++    &COORD
++      O 1.1 0.0 -0.065587
++      H 1.0 -0.757136 0.520545
++      H 1.0 0.757136 0.520545
++    &END COORD
++    &KIND H
++      BASIS_SET DZVP-GTH-PADE
++      POTENTIAL GTH-PADE-q1
++    &END KIND
++    &KIND O
++      BASIS_SET DZVP-GTH-PADE
++      POTENTIAL GTH-PADE-q6
++    &END KIND
++  &END SUBSYS
++&END FORCE_EVAL
+diff --git a/tests/QS/regtest-nonortho/H2O_cell_vectors_skew.inp b/tests/QS/regtest-nonortho/H2O_cell_vectors_skew.inp
+new file mode 100644
+index 000000000..02a8cb4c9
+--- /dev/null
++++ b/tests/QS/regtest-nonortho/H2O_cell_vectors_skew.inp
+@@ -0,0 +1,63 @@
++# The lattice of H2O_cell_vectors_along_yzx.inp with A along x, B along x+y and C along z. The total
++# energy has to be the same within the accuracy of the grid.
++&GLOBAL
++  PRINT_LEVEL LOW
++  PROJECT H2O_cell_vectors_skew
++  RUN_TYPE ENERGY
++&END GLOBAL
++
++&FORCE_EVAL
++  METHOD Quickstep
++  &DFT
++    BASIS_SET_FILE_NAME BASIS_SET
++    POTENTIAL_FILE_NAME POTENTIAL
++    &EXTERNAL_POTENTIAL
++      FUNCTION A*SIN(2*3.14159265358979*X/B)
++      PARAMETERS A B
++      VALUES [eV] 1.0 [angstrom] 5.0
++    &END EXTERNAL_POTENTIAL
++    &MGRID
++      CUTOFF 200
++      &RS_GRID
++        DISTRIBUTION_TYPE DISTRIBUTED
++      &END RS_GRID
++    &END MGRID
++    &QS
++      EPS_DEFAULT 1.0E-10
++    &END QS
++    &SCCS
++      DERIVATIVE_METHOD CD5
++      EPS_SCCS 1.0E-6
++      EPS_SCF 0.3
++    &END SCCS
++    &SCF
++      EPS_SCF 1.0E-6
++      MAX_SCF 30
++      SCF_GUESS ATOMIC
++    &END SCF
++    &XC
++      &XC_FUNCTIONAL PADE
++      &END XC_FUNCTIONAL
++    &END XC
++  &END DFT
++  &SUBSYS
++    &CELL
++      A 5.0 0.0 0.0
++      B 5.0 5.0 0.0
++      C 0.0 0.0 5.4
++    &END CELL
++    &COORD
++      O 1.1 0.0 -0.065587
++      H 1.0 -0.757136 0.520545
++      H 1.0 0.757136 0.520545
++    &END COORD
++    &KIND H
++      BASIS_SET DZVP-GTH-PADE
++      POTENTIAL GTH-PADE-q1
++    &END KIND
++    &KIND O
++      BASIS_SET DZVP-GTH-PADE
++      POTENTIAL GTH-PADE-q6
++    &END KIND
++  &END SUBSYS
++&END FORCE_EVAL
+diff --git a/tests/QS/regtest-nonortho/TEST_FILES.toml b/tests/QS/regtest-nonortho/TEST_FILES.toml
+index 222126b6e..cce716638 100644
+--- a/tests/QS/regtest-nonortho/TEST_FILES.toml
++++ b/tests/QS/regtest-nonortho/TEST_FILES.toml
+@@ -7,5 +7,7 @@
+ "graph_b111_gapw.inp"               = [{matcher = "M031", tol = 1.0E-10, ref = 171732.313733}]
+ "Si8_cell_vectors_non_positive.inp" = [{matcher = "E_total", tol = 1.0E-10, ref = -31.46770185344039}]
+ "Si8_cell_vectors_negative_xy.inp"  = [{matcher = "E_total", tol = 1.0E-10, ref = -31.46770185344039}]
++"H2O_cell_vectors_along_yzx.inp"    = [{matcher = "E_total", tol = 1.0E-08, ref = -17.136159307950944}]
++"H2O_cell_vectors_skew.inp"         = [{matcher = "E_total", tol = 1.0E-08, ref = -17.136285892116877}]
+ "O_fcc_steep_diffuse_g.inp"         = [{matcher = "E_total", tol = 1.0E-08, ref = -12.553260790684623}]
+ #EOF
+diff --git a/tests/QS/regtest-slab/H2O_dipcor_c_negative.inp b/tests/QS/regtest-slab/H2O_dipcor_c_negative.inp
+new file mode 100644
+index 000000000..968288642
+--- /dev/null
++++ b/tests/QS/regtest-slab/H2O_dipcor_c_negative.inp
+@@ -0,0 +1,52 @@
++# The dipole correction plane is next to the cell boundary, so that the region where the dipole potential
++# is smoothed crosses this boundary. Energy and vacuum levels are those of the cell with C along +z.
++&GLOBAL
++  PRINT_LEVEL LOW
++  PROJECT H2O_dipcor_c_negative
++  RUN_TYPE ENERGY
++&END GLOBAL
++
++&FORCE_EVAL
++  METHOD Quickstep
++  &DFT
++    BASIS_SET_FILE_NAME BASIS_SET
++    POTENTIAL_FILE_NAME POTENTIAL
++    SURFACE_DIPOLE_CORRECTION
++    SURF_DIP_DIR Z
++    &MGRID
++      CUTOFF 200
++    &END MGRID
++    &QS
++      EPS_DEFAULT 1.0E-10
++    &END QS
++    &SCF
++      EPS_SCF 1.0E-8
++      MAX_SCF 30
++      SCF_GUESS ATOMIC
++    &END SCF
++    &XC
++      &XC_FUNCTIONAL PADE
++      &END XC_FUNCTIONAL
++    &END XC
++  &END DFT
++  &SUBSYS
++    &CELL
++      A 5.0 0.0 0.0
++      B 0.0 5.0 0.0
++      C 0.0 0.0 -9.0
++    &END CELL
++    &COORD
++      O 2.441 3.218 4.116
++      H 3.228 3.254 4.697
++      H 1.828 3.032 4.856
++    &END COORD
++    &KIND H
++      BASIS_SET DZVP-GTH-PADE
++      POTENTIAL GTH-PADE-q1
++    &END KIND
++    &KIND O
++      BASIS_SET DZVP-GTH-PADE
++      POTENTIAL GTH-PADE-q6
++    &END KIND
++  &END SUBSYS
++&END FORCE_EVAL
+diff --git a/tests/QS/regtest-slab/TEST_FILES.toml b/tests/QS/regtest-slab/TEST_FILES.toml
+index 101c01753..828f0099c 100644
+--- a/tests/QS/regtest-slab/TEST_FILES.toml
++++ b/tests/QS/regtest-slab/TEST_FILES.toml
+@@ -6,15 +6,20 @@
+ "hbn3_1h2o_ff.inp"                   = [{matcher = "M017", tol = 1e-04, ref = 5.2559721}]
+ "hbn3_1h2o_ff_pyz.inp"               = [{matcher = "M017", tol = 1e-04, ref = 5.2623661}]
+ "hbn3_1h2o_dipcor_ff.inp"            = [
+-  {matcher = "M017", tol = 1e-04, ref = 6.4239006},
+-  {matcher = "Vacuum_level_below", tol = 1e-04, ref = 0.02254549},
+-  {matcher = "Vacuum_level_above", tol = 1e-04, ref = 0.0199544993}
++  {matcher = "M017", tol = 1e-06, ref = 6.4239586},
++  {matcher = "Vacuum_level_below", tol = 1e-05, ref = 0.0225460943},
++  {matcher = "Vacuum_level_above", tol = 1e-05, ref = 0.0199539898}
+ ]
+ # as hbn3_1h2o_dipcor_ff.inp with the cell vector C along -z: same dipole and vacuum levels
+ "hbn3_1h2o_dipcor_ff_c_negative.inp" = [
+-  {matcher = "M017", tol = 1e-04, ref = 6.4240165},
+-  {matcher = "Vacuum_level_below", tol = 1e-04, ref = 0.0225466985},
+-  {matcher = "Vacuum_level_above", tol = 1e-04, ref = 0.0199534803}
++  {matcher = "M017", tol = 1e-06, ref = 6.4239586},
++  {matcher = "Vacuum_level_below", tol = 1e-05, ref = 0.0225460943},
++  {matcher = "Vacuum_level_above", tol = 1e-05, ref = 0.0199539898}
++]
++"H2O_dipcor_c_negative.inp"          = [
++  {matcher = "E_total", tol = 1e-08, ref = -17.15514615250894},
++  {matcher = "Vacuum_level_below", tol = 1e-04, ref = -0.0007724420},
++  {matcher = "Vacuum_level_above", tol = 1e-04, ref = 0.0108759150}
+ ]
+ "hbn3_1h2o_dipcor_ff_pyz.inp"        = [
+   {matcher = "M017", tol = 1e-04, ref = 5.6389958},

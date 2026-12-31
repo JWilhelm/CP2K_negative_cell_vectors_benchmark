@@ -1,0 +1,308 @@
+*************************** Testing started ****************************
+
+----------------------------- Settings ---------------------------------
+MPI ranks:      2
+OpenMP threads: 2
+GPU devices:    0
+Workers:        11
+Timeout [s]:    150
+Work base dir:  <path>
+MPI exec:       mpiexec -n {N} --bind-to none
+Smoke test:     False
+Valgrind:       False
+Keepalive:      False
+Flag slow:      False
+Debug:          False
+Binary dir:     <path>
+CP2K data dir:  <path>
+VERSION:        psmp
+Flags:          omp,libint,fftw3,libxc,libxc_gpu,parallel,scalapack,spglib,openblas,libwignernj
+------------------------------------------------------------------------
+Copying test files ... done
+Skipping QS/regtest-prokyon because its requirements are not satisfied.
+Skipping QMMM/QS/regtest-mpi because its requirements are not satisfied.
+Skipping QS/regtest-libgint because its requirements are not satisfied.
+Skipping MIMIC/regtest-qmmm because its requirements are not satisfied.
+Skipping TMC/regtest_ana_on_the_fly because its requirements are not satisfied.
+Skipping QS/regtest-cusolver because its requirements are not satisfied.
+Skipping QS/regtest-dlaf because its requirements are not satisfied.
+Skipping QS/regtest-dlaf-2 because its requirements are not satisfied.
+Skipping QS/regtest-openpmd because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-cuda because its requirements are not satisfied.
+Skipping QS/regtest-pexsi because its requirements are not satisfied.
+Skipping Fist/regtest-deepmd because its requirements are not satisfied.
+Skipping Fist/regtest-quip because its requirements are not satisfied.
+Skipping QS/regtest-skala-cuda because its requirements are not satisfied.
+Skipping QS/regtest-ec because its requirements are not satisfied.
+Skipping xTB/regtest-gfn0-m1 because its requirements are not satisfied.
+Skipping xTB/regtest-gfn0-m3 because its requirements are not satisfied.
+Skipping xTB/regtest-gfn0-m4 because its requirements are not satisfied.
+Skipping QS/regtest-gpw-1 because its requirements are not satisfied.
+Skipping SIRIUS/regtest-1 because its requirements are not satisfied.
+Skipping QS/regtest-skala-native-gapw-base because its requirements are not satisfied.
+Skipping xTB/regtest-gfn0-m2 because its requirements are not satisfied.
+Skipping QS/regtest-skala-native-gapw-gth because its requirements are not satisfied.
+Skipping xTB/regtest-tblite-gfn2-1 because its requirements are not satisfied.
+Skipping xTB/regtest-gfn0 because its requirements are not satisfied.
+Skipping QS/regtest-libxc because its requirements are not satisfied.
+Skipping QS/regtest-gapw because its requirements are not satisfied.
+Skipping QS/regtest-gw-kpoints because its requirements are not satisfied.
+Skipping QS/regtest-dft-d4-auto-ref because its requirements are not satisfied.
+Skipping xTB/regtest-tblite-gfn1-grad because its requirements are not satisfied.
+Skipping QS/regtest-skala-native-gpw-coords because its requirements are not satisfied.
+Skipping QS/regtest-dft-vdw-corr-4 because its requirements are not satisfied.
+Skipping QS/regtest-mp2-grad-1 because its requirements are not satisfied.
+Skipping QS/regtest-skala-native-gpw-mol because its requirements are not satisfied.
+Skipping QS/regtest-skala-native-gapw-ecp because its requirements are not satisfied.
+Skipping xTB/regtest-tblite-gfn1-periodic because its requirements are not satisfied.
+Skipping QS/regtest-dft-d3-lib-ref because its requirements are not satisfied.
+Skipping QS/regtest-skala-native-gpw-mech because its requirements are not satisfied.
+Skipping QS/regtest-dft-d3bj-s-ref because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-cdft because its requirements are not satisfied.
+Skipping DFTB/regtest-scc-1-4 because its requirements are not satisfied.
+Skipping xTB/regtest-tblite-gfn2-5 because its requirements are not satisfied.
+Skipping xTB/regtest-3-spglib because its requirements are not satisfied.
+Skipping xTB/regtest-tblite-gfn2-3 because its requirements are not satisfied.
+Skipping QS/regtest-dft-d3bj-lib-ref because its requirements are not satisfied.
+Skipping QS/regtest-smeagol-2 because its requirements are not satisfied.
+Skipping xTB/regtest-tblite-gfn2-2 because its requirements are not satisfied.
+Skipping QS/regtest-skala-native-gapw-ae-kp because its requirements are not satisfied.
+Skipping xTB/regtest-tblite-gfn1 because its requirements are not satisfied.
+Skipping QS/regtest-dft-d3-s-ref because its requirements are not satisfied.
+Skipping QS/regtest-elpa because its requirements are not satisfied.
+Skipping xTB/regtest-tblite-gfn2-4 because its requirements are not satisfied.
+Skipping QS/regtest-gapw-lsroks-skala because its requirements are not satisfied.
+Skipping xTB/regtest-tblite-ipea1 because its requirements are not satisfied.
+Skipping QS/regtest-elpa-qr because its requirements are not satisfied.
+Skipping QS/regtest-rpa-sigma because its requirements are not satisfied.
+Skipping QS/regtest-pao-5 because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-api because its requirements are not satisfied.
+Skipping LIBTEST/libvori because its requirements are not satisfied.
+Skipping LIBTEST/libbqb because its requirements are not satisfied.
+Skipping QS/regtest-as-ensemble because its requirements are not satisfied.
+Skipping xTB/regtest-stda because its requirements are not satisfied.
+Skipping xTB/regtest-gfn0-d because its requirements are not satisfied.
+Skipping QS/regtest-as-fci because its requirements are not satisfied.
+Skipping QS/regtest-trexio because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-gapw-gth because its requirements are not satisfied.
+Skipping QS/regtest-as-qcschema because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-gradients because its requirements are not satisfied.
+Skipping Fist/regtest-ace because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-gapw-ecp because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-api-debug because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-gapw-base because its requirements are not satisfied.
+Skipping QS/regtest-rtbse-gxac because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-model because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-gpw-nlcc because its requirements are not satisfied.
+Skipping QS/regtest-gapw-lsroks-gauxc-pbe because its requirements are not satisfied.
+Skipping Fist/regtest-nequip because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-skala because its requirements are not satisfied.
+Skipping QS/regtest-trexio-2 because its requirements are not satisfied.
+Skipping Fist/regtest-allegro because its requirements are not satisfied.
+Skipping QMMM/xTB/regtest-tblite because its requirements are not satisfied.
+Skipping QS/regtest-eht-guess because its requirements are not satisfied.
+Skipping QS/regtest-elpa-2 because its requirements are not satisfied.
+Skipping Fist/regtest-mace because its requirements are not satisfied.
+Skipping Fist/regtest-plumed2 because its requirements are not satisfied.
+Skipping 437 test directories because of --restrictdir.
+Launched 28 test directories and 11 worker...
+
+>>> <path>
+    run.inp                                                                                  95.470436           OK (   8.07 sec)
+<<< <path> (1 of 28) done in 8.07 sec
+>>> <path>
+    water-noconstraint.inp                                                                -17.09249025           OK (   2.83 sec)
+    water-cdft-1.inp                                                                       7.980507208           OK (   0.61 sec)
+    water-cdft-2.inp                                                                       7.980507208           OK (   0.63 sec)
+    water-cdft-3.inp                                                                       7.980507208           OK (   0.60 sec)
+    water-cdft-4.inp                                                                       7.980507208           OK (   0.62 sec)
+    water-cdft-5.inp                                                                       7.980507208           OK (   0.57 sec)
+    water-cdft-6.inp                                                                       7.980507208           OK (   0.61 sec)
+    water-cdft-9.inp                                                                       9.993315253           OK (   1.55 sec)
+    water-cdft-7.inp                                                                       7.895327943           OK (   0.57 sec)
+    water-cdft-8.inp                                                                       7.980463707           OK (   0.57 sec)
+<<< <path> (2 of 28) done in 9.15 sec
+>>> <path>
+    H2O-rtp-admm-addedmos.inp                                                             -17.26735382           OK (   5.41 sec)
+    H2O-rtp-addedmos.inp                                                                  -17.27149639           OK (   3.93 sec)
+<<< <path> (3 of 28) done in 9.33 sec
+>>> <path>
+    HeH-noconstraint.inp                                                                  -3.010674466           OK (   2.63 sec)
+    HeH-cdft-secant.inp                                                                   -2.433801614           OK (   1.10 sec)
+    HeH-cdft-broyden-bt1.inp                                                              -2.432474043           OK (   1.50 sec)
+    HeH-cdft-broyden-bt2.inp                                                              -2.432474043           OK (   1.25 sec)
+    HeH-cdft-broyden-bt2-two.inp                                                          -2.931797774           OK (   1.68 sec)
+    HeH-cdft-broyden-bt1explicit.inp                                                      -2.432707891           OK (   1.17 sec)
+<<< <path> (4 of 28) done in 9.33 sec
+>>> <path>
+    H2O_sccs_core_fill.inp                                                                    2.71e-06           OK (   6.90 sec)
+    H2O_sccs_core_fill_fg.inp                                                             -17.23600432           OK (   3.02 sec)
+<<< <path> (5 of 28) done in 9.92 sec
+>>> <path>
+    H2O_mixed_periodic_cuboidal.inp                                                       -17.23631232           OK (   6.67 sec)
+    H2O_mixed_periodic_cylindrical.inp                                                    -17.32192461           OK (   3.36 sec)
+<<< <path> (6 of 28) done in 10.03 sec
+>>> <path>
+    HeH-noconstraint.inp                                                                  -3.010674466           OK (   2.78 sec)
+    HeH-cdft-newton-fd1backward.inp                                                       -2.800991159           OK (   0.91 sec)
+    HeH-cdft-newton-fd2.inp                                                               -2.713203609           OK (   0.93 sec)
+    HeH-cdft-newton-fd1central.inp                                                        -2.763576492           OK (   0.95 sec)
+    HeH-cdft-newton-ls-fd2backward.inp                                                    -2.448525801           OK (   1.79 sec)
+    HeH-cdft-newton-fd1backward-restjacobian.inp                                          -2.800988565           OK (   0.96 sec)
+    HeH-cdft-newton-contls-fd2backward.inp                                                -2.432118119           OK (   2.17 sec)
+<<< <path> (7 of 28) done in 10.48 sec
+>>> <path>
+    H2O-32-dftb-ls-2_mult.inp                                                             -32.57418745           OK (   2.70 sec)
+    H2O-32-dftb-ls-2.inp                                                                  -32.57418745           OK (   0.54 sec)
+    H2O-OT-ASPC-1.inp                                                                     -17.13993295           OK (   1.04 sec)
+    H2O-OT-ASPC-1_clusters.inp                                                            -17.13993295           OK (   1.07 sec)
+    H2-big-nimages.inp                                                                    -27.80842206           OK (   0.79 sec)
+    H2-big-nimages_clusters.inp                                                           -27.80842206           OK (   0.83 sec)
+    H2O_grad_gpw.inp                                                                      -16.98593706           OK (   3.12 sec)
+    H2O-6.inp                                                                             -17.14603642           OK (   0.59 sec)
+<<< <path> (8 of 28) done in 10.68 sec
+>>> <path>
+    HeH-noconstraint.inp                                                                  -3.010674466           OK (   2.78 sec)
+    HeH-cdft-newton-fd1.inp                                                               -2.432124886           OK (   1.85 sec)
+    HeH-cdft-md-newton-1-1.inp                                                            -2.438122049           OK (   1.27 sec)
+    HeH-cdft-md-broyden-5-1.inp                                                           -2.438121661           OK (   1.51 sec)
+    HeH-cdft-md-broyden-5-5.inp                                                           -2.438121661           OK (   1.74 sec)
+    HeH-mixed-cdft-md-newton-1-1.inp                                                      -2.435138966           OK (   1.56 sec)
+<<< <path> (9 of 28) done in 10.72 sec
+>>> <path>
+    H2O-xrd.inp                                                                            -9.99999914           OK (   2.85 sec)
+    H2O-rhotot-cube.inp                                                                   -9.999999036           OK (   2.08 sec)
+    NO2-rhotot-cube.inp                                                                   -1.000000238           OK (   5.23 sec)
+    H2O-rho_hard_approx-cube.inp                                                          -10.00003905           OK (   0.88 sec)
+    NO2-rho_hard_approx-cube.inp                                                          -1.000000675           OK (   1.00 sec)
+<<< <path> (10 of 28) done in 12.04 sec
+>>> <path>
+    ch4-ch4-gpw-vdw.inp                                                                   -16.13233305           OK (   2.95 sec)
+    dftd2_t1.inp                                                                       -0.002910714182           OK (   0.61 sec)
+    dftd2_t2.inp                                                                       -8.58060151e-06           OK (   0.50 sec)
+    dftd2_t3.inp                                                                      -0.0001316583087           OK (   0.51 sec)
+    dftd2_t4.inp                                                                         -0.0278560736           OK (   0.88 sec)
+    dftd3_t1.inp                                                                       -0.001476852092           OK (   0.89 sec)
+    dftd3_t2.inp                                                                      -6.284602489e-05           OK (   0.56 sec)
+    dftd3_t3.inp                                                                      -0.0002152334158           OK (   0.57 sec)
+    dftd3_c9_fcc_primitive_cell.inp                                                   -0.0005154505515           OK (   0.74 sec)
+    dftd3_c9_fcc_cubic_cell.inp                                                        -0.002061802206           OK (   0.58 sec)
+    dftd3src1.inp                                                                       -0.02610168099           OK (   1.09 sec)
+    dftd3src2.inp                                                                       -0.01190610316           OK (   2.20 sec)
+<<< <path> (11 of 28) done in 12.07 sec
+>>> <path>
+    H2O_sccs_td_fft.inp                                                                   -17.22606913           OK (   2.30 sec)
+    H2O_sccs_td_cd5_fg.inp                                                                -17.23638537           OK (   3.31 sec)
+<<< <path> (12 of 28) done in 5.61 sec
+>>> <path>
+    ch2o-nmr-nics-1.inp                                                                        1896.45           OK (   1.47 sec)
+    h2o-nmr-nics-1.inp                                                                         62.4978           OK (   1.13 sec)
+    no-gapw-nics.inp                                                                           15423.3           OK (   0.97 sec)
+<<< <path> (13 of 28) done in 3.58 sec
+>>> <path>
+    H2O_sccs_td_cd5.inp                                                                    -17.2266538           OK (   2.15 sec)
+    H2O_sccs_td_cd5_geo_opt.inp                                                           -17.22666849           OK (   2.99 sec)
+<<< <path> (14 of 28) done in 5.15 sec
+>>> <path>
+    HeH-noconstraint.inp                                                                  -3.010674466           OK (   0.84 sec)
+    He+-noconstraint.inp                                                                  -2.050079345           OK (   0.61 sec)
+    H-noconstraint.inp                                                                   -0.4573446578           OK (   0.67 sec)
+    HeH-cdft-1.inp                                                                         1.135281644           OK (   0.61 sec)
+    HeH-cdft-2.inp                                                                         1.681172869           OK (   0.64 sec)
+    HeH-cdft-3.inp                                                                         1.197176183           OK (   0.59 sec)
+    HeH-cdft-4.inp                                                                         1.567706386           OK (   0.62 sec)
+<<< <path> (15 of 28) done in 4.59 sec
+>>> <path>
+    run-corr_dipm-RKS.inp                                                                 0.0002024374           OK (   1.39 sec)
+    run-corr_dipm-UKS.inp                                                                 0.0002015292           OK (   2.77 sec)
+<<< <path> (16 of 28) done in 4.16 sec
+>>> <path>
+    NO2-EPR-1.inp                                                                          -0.00235324           OK (   2.64 sec)
+    NO2-EPR-2.inp                                                                          -0.00132302           OK (   1.27 sec)
+    NO2-EPR-3.inp                                                                            -0.001235           OK (   1.45 sec)
+<<< <path> (17 of 28) done in 5.36 sec
+>>> <path>
+    HeH-noconstraint.inp                                                                  -3.010674466           OK (   0.87 sec)
+    HeH-cdft-state-1.inp                                                                  0.1610583488           OK (   0.73 sec)
+    HeH-cdft-state-2.inp                                                                    1.84971097           OK (   0.81 sec)
+    HeH-mixed-cdft-1.inp                                                                   192.0475013           OK (   0.68 sec)
+    HeH-mixed-cdft-2.inp                                                                   154.1498847           OK (   0.72 sec)
+    HeH-mixed-cdft-3.inp                                                                  -2.950072109           OK (   0.66 sec)
+    HeH-mixed-cdft-8.inp                                                                   192.0475013           OK (   0.57 sec)
+<<< <path> (18 of 28) done in 5.03 sec
+>>> <path>
+    H2_sasccs.inp                                                                         -1.114289784           OK (   4.73 sec)
+<<< <path> (19 of 28) done in 4.73 sec
+>>> <path>
+    HeH-noconstraint.inp                                                                  -3.010674466           OK (   0.85 sec)
+    HeH-cdft-state-1.inp                                                                 0.04840644454           OK (   1.02 sec)
+    HeH-cdft-state-2-reversed.inp                                                         -1.819391902           OK (   1.03 sec)
+    HeH-mixed-cdft-reversed-1.inp                                                          616.6416036           OK (   0.75 sec)
+<<< <path> (20 of 28) done in 3.65 sec
+>>> <path>
+    H2O-32-dftb-ls-2_mult.inp                                                             -32.57418745           OK (   0.66 sec)
+    H2O-32-dftb-ls-2.inp                                                                  -32.57418745           OK (   0.56 sec)
+    H2O-OT-ASPC-1.inp                                                                     -17.13993295           OK (   1.11 sec)
+    H2-big-nimages.inp                                                                    -27.80842206           OK (   0.82 sec)
+    H2O_grad_gpw.inp                                                                      -16.98593706           OK (   2.95 sec)
+    H2O-6.inp                                                                             -17.14603642           OK (   0.54 sec)
+<<< <path> (21 of 28) done in 6.63 sec
+>>> <path>
+    h2_gpw_nostore_group2.inp:E_total                                                     -1.126403055           OK (   1.55 sec)
+    h2_gpw_nostore_group2.inp:M092                                                          4.08543411           OK
+    h2_gpw_ht_group2.inp:E_total                                                          -1.126403055           OK (   1.19 sec)
+    h2_gpw_ht_group2.inp:M092                                                               4.08660906           OK
+    h2_gpw_ht_nostore_group2.inp:E_total                                                  -1.126403055           OK (   1.26 sec)
+    h2_gpw_ht_nostore_group2.inp:M092                                                       4.08660906           OK
+<<< <path> (22 of 28) done in 3.99 sec
+>>> <path>
+    HeH-noconstraint.inp                                                                  0.1450972684           OK (   0.85 sec)
+    HeH-cdft-1.inp                                                                        0.1552195047           OK (   0.79 sec)
+<<< <path> (23 of 28) done in 1.64 sec
+>>> <path>
+    H2O_sccs_otdiis_cd5.inp                                                                -17.2265405           OK (   2.37 sec)
+<<< <path> (24 of 28) done in 2.37 sec
+>>> <path>
+    CH3OH_nonperiodic.inp                                                                      4.41829           OK (   0.66 sec)
+    CH3OH_periodic.inp                                                                        2.456029           OK (   0.59 sec)
+    graphite.inp                                                                             -1.073313           OK (   0.61 sec)
+    CH3OH_periodic_repeat.inp                                                                -4.871712           OK (   0.56 sec)
+    graphite_REPEAT.inp                                                                       0.006058           OK (   0.57 sec)
+<<< <path> (25 of 28) done in 2.99 sec
+>>> <path>
+    Floquet_KP.inp:Quasienergy                                                              0.12012819           OK (   2.47 sec)
+    Floquet_KP.inp:Floquet_BS                                                               0.12012819           OK
+    Floquet_KP.inp:Floquet_DOS                                                                   29.74           OK
+    Floquet_KP.inp:Floquet_OCC                                                                   0.284           OK
+<<< <path> (26 of 28) done in 2.47 sec
+>>> <path>
+    He_nmr_full.inp                                                                            198.893           OK (   1.64 sec)
+    he2_bug_disp.inp                                                                           144.732           OK (   0.69 sec)
+<<< <path> (27 of 28) done in 2.33 sec
+>>> <path>
+    h2o.inp                                                                               -17.12434838           OK (   0.93 sec)
+    be.inp                                                                                -14.49107601           OK (   1.83 sec)
+<<< <path> (28 of 28) done in 2.77 sec
+------------------------------- Errors ---------------------------------
+
+
+------------------------------- Timings --------------------------------
+Plot: name="timings", title="Timing Distribution", ylabel="time [s]"
+PlotPoint: name="100th_percentile", plot="timings", label="100th %ile", y=8.07, yerr=0.0
+PlotPoint: name="99th_percentile", plot="timings", label="99th %ile", y=6.87, yerr=0.0
+PlotPoint: name="98th_percentile", plot="timings", label="98th %ile", y=6.34, yerr=0.0
+PlotPoint: name="95th_percentile", plot="timings", label="95th %ile", y=4.21, yerr=0.0
+PlotPoint: name="90th_percentile", plot="timings", label="90th %ile", y=2.98, yerr=0.0
+PlotPoint: name="80th_percentile", plot="timings", label="80th %ile", y=2.41, yerr=0.0
+
+------------------------------- Summary --------------------------------
+Number of FAILED  tests 0
+Number of WRONG   tests 0
+Number of CORRECT tests 120
+Total number of   tests 120
+
+Summary: correct: 120 / 120; 1min
+Status: OK
+
+*************************** Testing ended ******************************
+REG_DONE

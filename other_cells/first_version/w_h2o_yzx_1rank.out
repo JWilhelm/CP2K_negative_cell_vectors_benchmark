@@ -1,0 +1,500 @@
+ DBCSR| CPU Multiplication driver                                           XSMM (U)
+ DBCSR| Multrec recursion limit                                              512 (U)
+ DBCSR| Multiplication stack size                                           1000 (D)
+ DBCSR| Maximum elements for images                                    UNLIMITED (U)
+ DBCSR| Multiplicative factor virtual images                                   1 (U)
+ DBCSR| Use multiplication densification                                       T (D)
+ DBCSR| Multiplication size stacks                                             3 (U)
+ DBCSR| Use memory pool for CPU allocation                                     F (U)
+ DBCSR| Number of 3D layers                                               SINGLE (U)
+ DBCSR| Use MPI memory allocation                                              F (U)
+ DBCSR| Use RMA algorithm                                                      F (U)
+ DBCSR| Use Communication thread                                               T (U)
+ DBCSR| Communication thread load                                             87 (D)
+ DBCSR| MPI: My process id                                                     0
+ DBCSR| MPI: Number of processes                                               1
+ DBCSR| OMP: Current number of threads                                         1
+ DBCSR| OMP: Max number of threads                                             1
+ DBCSR| Split modifier for TAS multiplication algorithm                  1.0E+00 (U)
+
+
+  **** **** ******  **  PROGRAM STARTED AT               2026-12-31 18:21:50.173
+ ***** ** ***  *** **   PROGRAM STARTED ON                                <host>
+ **    ****   ******    PROGRAM STARTED BY                              <user>
+ ***** **    ** ** **   PROGRAM PROCESS ID                                844689
+  **** **  *******  **  PROGRAM STARTED IN <path>
+                                           /111_cell_geometries_pr7579/out_befor
+                                           e/w_h2o_yzx_1rank
+
+ CP2K| version string:                 CP2K version 2026.2 (Development Version)
+ CP2K| source code revision number:                                      078098e
+ CP2K| cp2kflags: omp libint fftw3 libxc libxc_gpu parallel scalapack spglib ope
+ CP2K|            nblas libwignernj
+ CP2K| is freely available from                            https://www.cp2k.org/
+ CP2K| Program compiled at                                   2026-12-31 12:05:51
+ CP2K| Program compiled on                                                <host>
+ CP2K| Program compiled with                                  GCC version 14.3.0
+ CP2K| Program compiled for                                               x86_64
+ CP2K| Program compiled in                           <path>
+ CP2K| Program executable     <path>
+ CP2K|                        _cell_vectors/runtime_final2/cp2k.psmp
+ CP2K| Data directory path    <path>
+ CP2K|                        metries_pr7579/source/data
+ CP2K| Input file name        <path>
+ CP2K|                        metries_pr7579/geo/w_h2o_yzx_1rank.inp
+
+ GLOBAL| Force Environment number                                              1
+ GLOBAL| Basis set file name                                           BASIS_SET
+ GLOBAL| Potential file name                                           POTENTIAL
+ GLOBAL| MM Potential file name                                     MM_POTENTIAL
+ GLOBAL| Coordinate file name                                      __STD_INPUT__
+ GLOBAL| Method name                                                        CP2K
+ GLOBAL| Project name                                 H2O_cell_vectors_along_yzx
+ GLOBAL| Run type                                                         ENERGY
+ GLOBAL| FFT library                                                     DEFAULT
+ GLOBAL| Diagonalization library                                       ScaLAPACK
+ GLOBAL| Cholesky decomposition library                                ScaLAPACK
+ GLOBAL| DGEMM library                                                      BLAS
+ GLOBAL| Direct generalized diagonalization                            automatic
+ GLOBAL| Orthonormality check for eigenvectors                          DISABLED
+ GLOBAL| Matrix multiplication library                                 ScaLAPACK
+ GLOBAL| All-to-all communication in single precision                          F
+ GLOBAL| Grid backend                                                       AUTO
+ GLOBAL| Global print level                                                  LOW
+ GLOBAL| MPI I/O enabled                                                       T
+ GLOBAL| Total number of message passing processes                             1
+ GLOBAL| Number of distributed systems (nodes)                                 1
+ GLOBAL| Number of threads for this process                                    1
+ GLOBAL| This output is from process                                           0
+ GLOBAL| OpenMP stack size per thread (OMP_STACKSIZE)                    default
+ GLOBAL| CPU model name                          AMD EPYC 9655 96-Core Processor
+
+ MEMORY| system memory details [Kb]
+ MEMORY|                        rank 0           min           max       average
+ MEMORY| MemTotal            526935252     526935252     526935252     526935252
+ MEMORY| MemFree             376068336     376068336     376068336     376068336
+ MEMORY| Buffers                  1800          1800          1800          1800
+ MEMORY| Cached               49992800      49992800      49992800      49992800
+ MEMORY| Slab                 34785956      34785956      34785956      34785956
+ MEMORY| SReclaimable         29369004      29369004      29369004      29369004
+ MEMORY| MemLikelyFree       434078112     434078112     434078112     434078112
+
+ GLOBAL| FFT backend in use                                                 FFTW
+ GLOBAL| FFTW guru interface                                                   T
+
+ *** WARNING in cell_methods.F:547 :: CELL%CANONICALIZE AUTO keeps the     ***
+ *** general input cell orientation. The cell matrix is not a lower        ***
+ *** triangle and does not conform to the program convention that A lies   ***
+ *** along the X-axis and B is in the XY plane. Set CELL%CANONICALIZE TRUE ***
+ *** to explicitly transform the cell and supported cell-dependent input   ***
+ *** to the canonical internal frame.                                      ***
+
+
+ GENERATE|  Preliminary Number of Bonds generated:                             0
+ GENERATE|  Achieved consistency in connectivity generation.
+
+ *******************************************************************************
+ *******************************************************************************
+ **                                                                           **
+ **     #####                         ##              ##                      **
+ **    ##   ##            ##          ##              ##                      **
+ **   ##     ##                       ##            ######                    **
+ **   ##     ##  ##   ##  ##   #####  ##  ##   ####   ##    #####    #####    **
+ **   ##     ##  ##   ##  ##  ##      ## ##   ##      ##   ##   ##  ##   ##   **
+ **   ##  ## ##  ##   ##  ##  ##      ####     ###    ##   ######   ######    **
+ **    ##  ###   ##   ##  ##  ##      ## ##      ##   ##   ##       ##        **
+ **     #######   #####   ##   #####  ##  ##  ####    ##    #####   ##        **
+ **           ##                                                    ##        **
+ **                                                                           **
+ **                                                ... make the atoms dance   **
+ **                                                                           **
+ **            Copyright (C) by CP2K developers group (2000-2026)             **
+ **                      J. Chem. Phys. 152, 194103 (2020)                    **
+ **                                                                           **
+ *******************************************************************************
+
+
+ TOTAL NUMBERS AND MAXIMUM NUMBERS
+
+  Total number of            - Atomic kinds:                                   2
+                             - Atoms:                                          3
+                             - Shell sets:                                     6
+                             - Shells:                                        11
+                             - Primitive Cartesian functions:                 15
+                             - Cartesian basis functions:                     24
+                             - Spherical basis functions:                     23
+
+  Maximum angular momentum of- Orbital basis functions:                        2
+                             - Local part of the GTH pseudopotential:          2
+                             - Non-local part of the GTH pseudopotential:      0
+
+
+ SCF PARAMETERS         Density guess:                                    ATOMIC
+                        --------------------------------------------------------
+                        max_scf:                                              30
+                        max_scf_history:                                       0
+                        max_diis:                                              4
+                        --------------------------------------------------------
+                        eps_scf:                                        1.00E-06
+                        eps_scf_history:                                0.00E+00
+                        eps_diis:                                       1.00E-01
+                        eps_eigval:                                     1.00E-05
+                        --------------------------------------------------------
+                        level_shift [a.u.]:                             0.000000
+                        SCF update method:                                MIXING
+                        --------------------------------------------------------
+                        Mixing method:                           DIRECT_P_MIXING
+                        --------------------------------------------------------
+                        No outer SCF
+
+ Extrapolation method: initial_guess
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                 23
+ Number of independent orbital functions:                                     23
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.99586772       -16.7229653281 -1.67E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.58006822       -16.7859566805 -6.30E-02
+     3 P_Mix/Diag. 0.40E+00    0.0     0.34633976       -16.8232513738 -3.73E-02
+     4 P_Mix/Diag. 0.40E+00    0.0     0.20740582       -16.8450274001 -2.18E-02
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000003. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+     5 P_Mix/Diag. 0.40E+00    0.4     0.44794025       -16.8623828420 -1.74E-02
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000003. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+     6 P_Mix/Diag. 0.40E+00    0.4     0.46993394       -16.8632138922 -8.31E-04
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000003. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+     7 P_Mix/Diag. 0.40E+00    0.4     0.47820990       -16.8648430816 -1.63E-03
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000003. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+     8 P_Mix/Diag. 0.40E+00    0.4     0.85248152       -16.8449835162  1.99E-02
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000004. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+     9 P_Mix/Diag. 0.40E+00    0.4     1.77453395       -16.7989649495  4.60E-02
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000004. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    10 P_Mix/Diag. 0.40E+00    0.4     0.92631538       -16.4159308565  3.83E-01
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000005. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    11 P_Mix/Diag. 0.40E+00    0.4     0.76129436       -16.0883997282  3.28E-01
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000005. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    12 P_Mix/Diag. 0.40E+00    0.4     1.84721009       -15.9218509352  1.67E-01
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000006. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    13 P_Mix/Diag. 0.40E+00    0.4     2.05619682       -15.1864479157  7.35E-01
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000006. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    14 P_Mix/Diag. 0.40E+00    0.4     1.36581709       -13.5733119372  1.61E+00
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000007. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    15 P_Mix/Diag. 0.40E+00    0.4     1.12610980         3.9186425676  1.75E+01
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000007. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    16 P_Mix/Diag. 0.40E+00    0.5     0.94045498      2197.9553716393  2.19E+03
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000007. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    17 P_Mix/Diag. 0.40E+00    0.4     0.80818899   1526818.0406606055  1.52E+06
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000007. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    18 P_Mix/Diag. 0.40E+00    0.4     0.53745108 ********************  2.24E+09
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000008. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    19 P_Mix/Diag. 0.40E+00    0.4     2.40828567 ********************  3.81E+12
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000007. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    20 P_Mix/Diag. 0.40E+00    0.4     1.51597410 ********************  2.94E+15
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000008. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    21 P_Mix/Diag. 0.40E+00    0.4     1.20942991 ********************  2.83E+18
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000008. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    22 P_Mix/Diag. 0.40E+00    0.4     0.33971830 ******************** -1.13E+22
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000009. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    23 P_Mix/Diag. 0.40E+00    0.4     0.62694188 ******************** -1.03E+26
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000009. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    24 P_Mix/Diag. 0.40E+00    0.4     0.29186750 ******************** -4.21E+29
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000009. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    25 P_Mix/Diag. 0.40E+00    0.4     0.32085224 ******************** -1.03E+33
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000009. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    26 P_Mix/Diag. 0.40E+00    0.4     0.32173397 ******************** -1.14E+36
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000009. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    27 P_Mix/Diag. 0.40E+00    0.4     0.27847073 ********************  2.06E+39
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000009. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    28 P_Mix/Diag. 0.40E+00    0.4     0.25176344 ********************  1.74E+43
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000009. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    29 P_Mix/Diag. 0.40E+00    0.4     0.31882157 ********************  6.22E+46
+
+ *** WARNING in qs_sccs.F:510 :: The system (solute) has a non-negligible ***
+ *** charge of -.000009. It is recommended to use non-periodic boundary   ***
+ *** conditions (PERIODIC none) combined with an appropriate Poisson      ***
+ *** solver (POISSON_SOLVER MT or analytic)                               ***
+
+
+ *** WARNING in qs_sccs.F:711 :: The SCCS iteration cycle did not converge ***
+ *** in 100 steps                                                          ***
+
+    30 P_Mix/Diag. 0.40E+00    0.4     0.41893869 ********************  1.51E+50
+
+  Leaving inner SCF loop after reaching    30 steps.
+
+
+  Electronic density on regular grids:         -8.0000087541       -0.0000087541
+  Core density on regular grids:                7.9999996416       -0.0000003584
+  Total charge density on r-space grids:       -0.0000091124
+  Total charge density g-space grids:          -0.0000091124
+
+  Overlap energy of the core charge distribution:               0.00000007215086
+  Self energy of the core charge distribution:                -43.83289054591484
+  Core Hamiltonian energy:                                     27.07248395915390
+  Hartree energy:                                              11.63598968274284
+  Exchange-correlation energy:                                 -6.26780716911253
+
+  SCCS| Hartree energy of solute and solvent [Hartree] *************************
+  SCCS| Hartree energy of the solute only    [Hartree]         11.63598968274284
+  SCCS| Polarisation energy                  [Hartree] *************************
+  SCCS|                                      [kcal/mol]     ********************
+  SCCS| Cavitation energy                    [Hartree]          0.00000000000000
+  SCCS|                                      [kcal/mol]                    0.000
+  SCCS| Dispersion free energy               [Hartree]          0.00000000000000
+  SCCS|                                      [kcal/mol]                    0.000
+  SCCS| Repulsion free energy                [Hartree]          0.00000000000000
+  SCCS|                                      [kcal/mol]                    0.000
+  SCCS| Solvation free energy                [Hartree] *************************
+  SCCS|                                      [kcal/mol]     ********************
+
+  Total energy:                                        *************************
+
+ *******************************************************************************
+ *   ___                                                                       *
+ *  /   \                                                                      *
+ * [ABORT]                                                                     *
+ *  \___/     SCF run NOT converged. To continue the calculation regardless,   *
+ *    |             please set the keyword IGNORE_CONVERGENCE_FAILURE.         *
+ *  O/|                                                                        *
+ * /| |                                                                        *
+ * / \                                                           qs_scf.F:1085 *
+ *******************************************************************************
+
+
+ ===== Routine Calling Stack ===== 
+
+            3 scf_env_do_scf
+            2 qs_energies
+            1 CP2K

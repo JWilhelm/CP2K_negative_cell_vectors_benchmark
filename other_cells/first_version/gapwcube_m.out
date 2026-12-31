@@ -1,0 +1,225 @@
+ DBCSR| CPU Multiplication driver                                           XSMM (U)
+ DBCSR| Multrec recursion limit                                              512 (U)
+ DBCSR| Multiplication stack size                                           1000 (D)
+ DBCSR| Maximum elements for images                                    UNLIMITED (U)
+ DBCSR| Multiplicative factor virtual images                                   1 (U)
+ DBCSR| Use multiplication densification                                       T (D)
+ DBCSR| Multiplication size stacks                                             3 (U)
+ DBCSR| Use memory pool for CPU allocation                                     F (U)
+ DBCSR| Number of 3D layers                                               SINGLE (U)
+ DBCSR| Use MPI memory allocation                                              F (U)
+ DBCSR| Use RMA algorithm                                                      F (U)
+ DBCSR| Use Communication thread                                               T (U)
+ DBCSR| Communication thread load                                             87 (D)
+ DBCSR| MPI: My process id                                                     0
+ DBCSR| MPI: Number of processes                                               2
+ DBCSR| OMP: Current number of threads                                         1
+ DBCSR| OMP: Max number of threads                                             1
+ DBCSR| Split modifier for TAS multiplication algorithm                  1.0E+00 (U)
+
+
+  **** **** ******  **  PROGRAM STARTED AT               2026-12-31 18:15:44.534
+ ***** ** ***  *** **   PROGRAM STARTED ON                                <host>
+ **    ****   ******    PROGRAM STARTED BY                              <user>
+ ***** **    ** ** **   PROGRAM PROCESS ID                                827769
+  **** **  *******  **  PROGRAM STARTED IN <path>
+                                           /111_cell_geometries_pr7579/out_befor
+                                           e/gapwcube_m
+
+ CP2K| version string:                 CP2K version 2026.2 (Development Version)
+ CP2K| source code revision number:                                      078098e
+ CP2K| cp2kflags: omp libint fftw3 libxc libxc_gpu parallel scalapack spglib ope
+ CP2K|            nblas libwignernj
+ CP2K| is freely available from                            https://www.cp2k.org/
+ CP2K| Program compiled at                                   2026-12-31 12:05:51
+ CP2K| Program compiled on                                                <host>
+ CP2K| Program compiled with                                  GCC version 14.3.0
+ CP2K| Program compiled for                                               x86_64
+ CP2K| Program compiled in                           <path>
+ CP2K| Program executable     <path>
+ CP2K|                        _cell_vectors/runtime_final2/cp2k.psmp
+ CP2K| Data directory path    <path>
+ CP2K|                        metries_pr7579/source/data
+ CP2K| Input file name        <path>
+ CP2K|                        metries_pr7579/geo/gapwcube_m.inp
+
+ GLOBAL| Force Environment number                                              1
+ GLOBAL| Basis set file name                                     EMSL_BASIS_SETS
+ GLOBAL| Potential file name                                           POTENTIAL
+ GLOBAL| MM Potential file name                                     MM_POTENTIAL
+ GLOBAL| Coordinate file name                                      __STD_INPUT__
+ GLOBAL| Method name                                                        CP2K
+ GLOBAL| Project name                                                 gapwcube_m
+ GLOBAL| Run type                                                         ENERGY
+ GLOBAL| FFT library                                                     DEFAULT
+ GLOBAL| Diagonalization library                                       ScaLAPACK
+ GLOBAL| Cholesky decomposition library                                ScaLAPACK
+ GLOBAL| DGEMM library                                                      BLAS
+ GLOBAL| Direct generalized diagonalization                            automatic
+ GLOBAL| Orthonormality check for eigenvectors                          DISABLED
+ GLOBAL| Matrix multiplication library                                 ScaLAPACK
+ GLOBAL| All-to-all communication in single precision                          F
+ GLOBAL| Grid backend                                                       AUTO
+ GLOBAL| Global print level                                                  LOW
+ GLOBAL| MPI I/O enabled                                                       T
+ GLOBAL| Total number of message passing processes                             2
+ GLOBAL| Number of distributed systems (nodes)                                 1
+ GLOBAL| Number of threads for this process                                    1
+ GLOBAL| This output is from process                                           0
+ GLOBAL| OpenMP stack size per thread (OMP_STACKSIZE)                    default
+ GLOBAL| CPU model name                          AMD EPYC 9655 96-Core Processor
+
+ MEMORY| system memory details [Kb]
+ MEMORY|                        rank 0           min           max       average
+ MEMORY| MemTotal            526935252     526935252     526935252     526935252
+ MEMORY| MemFree             363599548     363599548     363604084     363601816
+ MEMORY| Buffers                  1800          1800          1800          1800
+ MEMORY| Cached               66139252      66139252      66139252      66139252
+ MEMORY| Slab                 34818216      34818216      34818216      34818216
+ MEMORY| SReclaimable         29399548      29399548      29399548      29399548
+ MEMORY| MemLikelyFree       437794544     437794544     437799080     437796812
+
+ GLOBAL| FFT backend in use                                                 FFTW
+ GLOBAL| FFTW guru interface                                                   T
+
+ GENERATE|  Preliminary Number of Bonds generated:                             0
+ GENERATE|  Achieved consistency in connectivity generation.
+
+ *******************************************************************************
+ *******************************************************************************
+ **                                                                           **
+ **     #####                         ##              ##                      **
+ **    ##   ##            ##          ##              ##                      **
+ **   ##     ##                       ##            ######                    **
+ **   ##     ##  ##   ##  ##   #####  ##  ##   ####   ##    #####    #####    **
+ **   ##     ##  ##   ##  ##  ##      ## ##   ##      ##   ##   ##  ##   ##   **
+ **   ##  ## ##  ##   ##  ##  ##      ####     ###    ##   ######   ######    **
+ **    ##  ###   ##   ##  ##  ##      ## ##      ##   ##   ##       ##        **
+ **     #######   #####   ##   #####  ##  ##  ####    ##    #####   ##        **
+ **           ##                                                    ##        **
+ **                                                                           **
+ **                                                ... make the atoms dance   **
+ **                                                                           **
+ **            Copyright (C) by CP2K developers group (2000-2026)             **
+ **                      J. Chem. Phys. 152, 194103 (2020)                    **
+ **                                                                           **
+ *******************************************************************************
+
+
+ TOTAL NUMBERS AND MAXIMUM NUMBERS
+
+  Total number of            - Atomic kinds:                                   2
+                             - Atoms:                                          3
+                             - Shell sets:                                     8
+                             - Shells:                                        10
+                             - Primitive Cartesian functions:                 19
+                             - Cartesian basis functions:                     19
+                             - Spherical basis functions:                     18
+
+  Maximum angular momentum of the orbital basis functions:                     2
+
+
+ MODULE QUICKSTEP: ATOMIC COORDINATES IN ANGSTROM
+
+   Atom Kind Element         X             Y             Z       Z(eff)     Mass
+      1    1 O     8     -4.000000     -4.000000      3.697000   8.0000  15.9994
+      2    2 H     1     -4.000000     -4.744000      4.303000   1.0000   1.0079
+      3    2 H     1     -4.000000     -3.256000      4.303000   1.0000   1.0079
+
+
+ REQUESTED STRUCTURE DATA
+
+  Distance vector r(i,j) between the atom i and j in ANGSTROM
+
+  r(1,2)           =     0.000000    -0.744000     0.606000   |r| =     0.959569
+  r(1,3)           =     0.000000     0.744000     0.606000   |r| =     0.959569
+
+  Angle a(i,j,k) between the atomic distance vectors r(j,i) and r(j,k) in DEGREE
+
+  a(2,1,3)               =  101.673
+
+
+ SCF PARAMETERS         Density guess:                                    ATOMIC
+                        --------------------------------------------------------
+                        max_scf:                                              50
+                        max_scf_history:                                       0
+                        max_diis:                                              4
+                        --------------------------------------------------------
+                        eps_scf:                                        1.00E-05
+                        eps_scf_history:                                0.00E+00
+                        eps_diis:                                       1.00E-01
+                        eps_eigval:                                     1.00E-05
+                        --------------------------------------------------------
+                        level_shift [a.u.]:                             0.000000
+                        SCF update method:                                MIXING
+                        --------------------------------------------------------
+                        Mixing method:                           DIRECT_P_MIXING
+                        --------------------------------------------------------
+                        No outer SCF
+
+ Extrapolation method: initial_guess
+
+ Number of electrons:                                                         10
+ Number of occupied orbitals:                                                  5
+ Number of molecular orbitals:                                                 5
+
+ Number of orbital functions:                                                 18
+ Number of independent orbital functions:                                     18
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.49584664       -76.3432246769 -7.63E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.25022642       -76.3302185644  1.30E-02
+     3 P_Mix/Diag. 0.40E+00    0.0     0.15087022       -76.3219846224  8.23E-03
+     4 P_Mix/Diag. 0.40E+00    0.0     0.08712241       -76.3163410622  5.64E-03
+     5 DIIS/Diag.  0.20E-02    0.0     0.04924241       -76.3127275957  3.61E-03
+     6 DIIS/Diag.  0.10E-02    0.0     0.00031188       -76.3070512192  5.68E-03
+     7 DIIS/Diag.  0.13E-02    0.0     0.00134409       -76.3070509331  2.86E-07
+     8 DIIS/Diag.  0.28E-03    0.0     0.00015802       -76.3070516164 -6.83E-07
+     9 DIIS/Diag.  0.51E-04    0.0     0.00001491       -76.3070516397 -2.33E-08
+    10 DIIS/Diag.  0.44E-05    0.0     0.00000120       -76.3070516405 -8.46E-10
+
+  *** SCF run converged in    10 steps ***
+
+
+  Electronic density on regular grids:         -8.0146325382        1.9853674618
+  Core density on regular grids:               10.0000000000       -0.0000000000
+  Hard and soft densities (Lebedev):          -14.6128440271      -12.6274778314
+  Total Rho_soft + Rho1_hard - Rho1_soft       -9.9999987338
+  Total charge density (r-space):               0.0000012662
+  Total Rho_soft + Rho0_soft (g-space):         0.0001603372
+
+  Overlap energy of the core charge distribution:               0.00000010767643
+  Self energy of the core charge distribution:                -75.73106814560732
+  Core Hamiltonian energy:                                     -5.33865853981302
+  Hartree energy:                                              22.08132925757034
+  Exchange-correlation energy:                                 -4.24759720895592
+
+  GAPW| Exc from hard and soft atomic rho1:                    -5.07397065970609
+  GAPW| local Eh = 1 center integrals:                         -7.99708645168308
+
+  Total energy:                                               -76.30705164051867
+
+ *******************************************************************************
+ *   ___                                                                       *
+ *  /   \                                                                      *
+ * [ABORT]                                                                     *
+ *  \___/    The calculation of XRD spectra for non-orthorhombic cells is not  *
+ *    |                                 implemented                            *
+ *  O/|                                                                        *
+ * /| |                                                                        *
+ * / \                                        gapw_gspace_reconstruction.F:206 *
+ *******************************************************************************
+
+
+ ===== Routine Calling Stack ===== 
+
+            6 calculate_rhotot_elec_gspace
+            5 write_mo_free_results
+            4 write_available_results
+            3 scf_post_calculation_gpw
+            2 qs_energies
+            1 CP2K
