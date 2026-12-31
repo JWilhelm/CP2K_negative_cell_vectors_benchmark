@@ -4,7 +4,7 @@ Benchmark for the CP2K pull request "Fix wrong energy for orthorhombic cells wit
 
 ## Issue
 
-A cell such as A = (-a, 0, 0), B = (0, -b, 0), C = (0, 0, c) was treated by `cell2grid` (`src/pw/pw_grids.F`) as `orthorhombic`. The grid routines for such cells (`src/grid/cpu/grid_cpu_collint.h`, `src/grid/ref/grid_ref_collint.h`, `src/grid/common/grid_sphere_cache.c`, `src/grid/gpu/grid_gpu_internal_header.h`) compute the range of grid points around a Gaussian from the inverse grid spacing. For a negative spacing this range is empty or too small, so that no or too few electrons are put on the grid. The GPU code decided again from the off-diagonal elements alone whether a cell is orthorhombic. The change (`fix.diff`) treats a cell as orthorhombic only if the three diagonal elements are positive, and the GPU code uses this decision.
+A cell such as A = (-a, 0, 0), B = (0, -b, 0), C = (0, 0, c) was treated by `cell2grid` (`src/pw/pw_grids.F`) as `orthorhombic`. The grid routines for such cells (`src/grid/cpu/grid_cpu_collint.h`, `src/grid/ref/grid_ref_collint.h`, `src/grid/common/grid_sphere_cache.c`, `src/grid/gpu/grid_gpu_internal_header.h`) compute the range of grid points around a Gaussian from the inverse grid spacing. For a negative spacing this range is wrong (mostly empty), so that no electrons or a wrong number of electrons are put on the grid. The GPU code decided again from the off-diagonal elements alone whether a cell is orthorhombic. The change (`fix.diff`) treats a cell as orthorhombic only if the three diagonal elements are positive, and the GPU code uses this decision.
 
 ## Test set
 
