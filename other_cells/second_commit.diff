@@ -25,6 +25,21 @@ index 205da901ee..ed2729fa30 100644
           CALL cp_abort(__LOCATION__, &
                         "The calculation of XRD spectra for non-orthorhombic cells is not implemented")
        END IF
+diff --git a/src/input_cp2k_dft.F b/src/input_cp2k_dft.F
+index 54828cb3e1..0f5151b162 100644
+--- a/src/input_cp2k_dft.F
++++ b/src/input_cp2k_dft.F
+@@ -283,7 +283,9 @@ CONTAINS
+                           description="For slab calculations with asymmetric geometries, activate the correction of "// &
+                           "the electrostatic potential with "// &
+                           "by compensating for the surface dipole. Implemented only for slabs with normal "// &
+-                          "parallel to one Cartesian axis. The normal direction is given by the keyword SURF_DIP_DIR", &
++                          "parallel to one Cartesian axis. The normal direction is given by the keyword SURF_DIP_DIR. "// &
++                          "The dipole moment of a charged slab depends on the position of the plane where the "// &
++                          "correction is applied: set SURF_DIP_POS to keep this plane fixed when atoms move.", &
+                           usage="SURF_DIP", &
+                           default_l_val=.FALSE., &
+                           lone_keyword_l_val=.TRUE., &
 diff --git a/src/pw/pw_spline_utils.F b/src/pw/pw_spline_utils.F
 index 89f526c125..1b36c6cd71 100644
 --- a/src/pw/pw_spline_utils.F
@@ -299,6 +314,25 @@ index ef7efc5c78..31c85d8ff3 100644
           CALL cp_abort(__LOCATION__, &
                         "The Dirichlet and dielectric regions of the implicit Poisson solver are "// &
                         "implemented only for cell vectors A, B, C along +x, +y, +z.")
+diff --git a/src/pw_env_methods.F b/src/pw_env_methods.F
+index 2a0f5fc2db..8986c41ec4 100644
+--- a/src/pw_env_methods.F
++++ b/src/pw_env_methods.F
+@@ -583,8 +583,13 @@ CONTAINS
+       ! setup dct_pw_grid (an extended pw_grid) for Discrete Cosine Transformation (DCT)
+       IF ((poisson_params%ps_implicit_params%boundary_condition == NEUMANN_BC) .OR. &
+           (poisson_params%ps_implicit_params%boundary_condition == MIXED_BC)) THEN
++         IF (.NOT. cell%orthorhombic) THEN
++            CALL cp_abort(__LOCATION__, &
++                          "Neumann boundary conditions of the implicit Poisson solver are implemented "// &
++                          "only for cell vectors A, B, C along x, y, z.")
++         END IF
+          CALL setup_dct_pw_grids(pw_env%poisson_env%pw_pools(pw_env%poisson_env%pw_level)%pool%pw_grid, &
+-                                 my_cell%hmat, poisson_params%ps_implicit_params%neumann_directions, &
++                                 cell%hmat, poisson_params%ps_implicit_params%neumann_directions, &
+                                  pw_env%poisson_env%dct_pw_grid)
+       END IF
+       ! setup real space grid for finite difference derivatives of dielectric constant function
 diff --git a/src/qs_active_space_methods.F b/src/qs_active_space_methods.F
 index d781f9d39d..3e6b5bfeb6 100644
 --- a/src/qs_active_space_methods.F
@@ -1019,16 +1053,17 @@ index 222126b6e0..cce7166385 100644
  #EOF
 diff --git a/tests/QS/regtest-slab/H2O_dipcor_c_negative.inp b/tests/QS/regtest-slab/H2O_dipcor_c_negative.inp
 new file mode 100644
-index 0000000000..968288642b
+index 0000000000..d9768ad1e1
 --- /dev/null
 +++ b/tests/QS/regtest-slab/H2O_dipcor_c_negative.inp
-@@ -0,0 +1,52 @@
-+# The dipole correction plane is next to the cell boundary, so that the region where the dipole potential
-+# is smoothed crosses this boundary. Energy and vacuum levels are those of the cell with C along +z.
+@@ -0,0 +1,58 @@
++# The dipole correction plane is at the cell boundary, so that the region where the dipole potential
++# is smoothed crosses this boundary. Energy, forces and vacuum levels are those of the cell with
++# C along +z.
 +&GLOBAL
 +  PRINT_LEVEL LOW
 +  PROJECT H2O_dipcor_c_negative
-+  RUN_TYPE ENERGY
++  RUN_TYPE ENERGY_FORCE
 +&END GLOBAL
 +
 +&FORCE_EVAL
@@ -1038,6 +1073,7 @@ index 0000000000..968288642b
 +    POTENTIAL_FILE_NAME POTENTIAL
 +    SURFACE_DIPOLE_CORRECTION
 +    SURF_DIP_DIR Z
++    SURF_DIP_POS 0.0
 +    &MGRID
 +      CUTOFF 200
 +    &END MGRID
@@ -1074,12 +1110,16 @@ index 0000000000..968288642b
 +      POTENTIAL GTH-PADE-q6
 +    &END KIND
 +  &END SUBSYS
++  &PRINT
++    &FORCES ON
++    &END FORCES
++  &END PRINT
 +&END FORCE_EVAL
 diff --git a/tests/QS/regtest-slab/TEST_FILES.toml b/tests/QS/regtest-slab/TEST_FILES.toml
-index 101c01753c..828f0099ce 100644
+index 101c01753c..48c81b81c3 100644
 --- a/tests/QS/regtest-slab/TEST_FILES.toml
 +++ b/tests/QS/regtest-slab/TEST_FILES.toml
-@@ -6,15 +6,20 @@
+@@ -6,15 +6,21 @@
  "hbn3_1h2o_ff.inp"                   = [{matcher = "M017", tol = 1e-04, ref = 5.2559721}]
  "hbn3_1h2o_ff_pyz.inp"               = [{matcher = "M017", tol = 1e-04, ref = 5.2623661}]
  "hbn3_1h2o_dipcor_ff.inp"            = [
@@ -1100,7 +1140,8 @@ index 101c01753c..828f0099ce 100644
 +  {matcher = "Vacuum_level_above", tol = 1e-05, ref = 0.0199539898}
 +]
 +"H2O_dipcor_c_negative.inp"          = [
-+  {matcher = "E_total", tol = 1e-08, ref = -17.15514615250894},
++  {matcher = "E_total", tol = 1e-08, ref = -17.15514615139519},
++  {matcher = "QS_atom_1_force_z", tol = 1e-06, ref = 2.41710774E-02},
 +  {matcher = "Vacuum_level_below", tol = 1e-04, ref = -0.0007724420},
 +  {matcher = "Vacuum_level_above", tol = 1e-04, ref = 0.0108759150}
  ]

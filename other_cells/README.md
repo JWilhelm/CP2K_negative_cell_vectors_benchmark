@@ -9,6 +9,7 @@ Total energy of a MoS₂ monolayer (PBE, 8x8 k-points in the hexagonal cell) in 
 ## Folders
 
 - `inputs/`: all inputs. `cp2k_master/`: outputs of the CP2K master, commit 078098e758 (examples only). `first_version/`: outputs with the first commit of the pull request. `this_pull_request/`: outputs with both commits (`second_commit.diff`). After the pull request was put on the CP2K master of 31 December 2026 (d5b82c1518), 59 of these inputs were repeated: the energies agree within 0.0003 meV.
+- `neumann/`: H₂O, implicit Poisson solver with dielectric and Neumann boundary conditions along z, before (`*_before.out`) and with (`*_after.out`) this pull request. `ref`: cubic cell, `neg`: A and B along −x and −y, `negc`: C along −z, `skew`: other vectors of the same lattice, `cellref`: with a 10 % larger `CELL_REF`.
 - `regtests/`: output of the regtests of the affected directories.
 - `scaling/`: H₂O, 9 Å, 600 Ry, SCCS with `CD5`, on 1, 4 and 16 cores: 59.1 / 28.9 / 11.9 s before, 57.8 / 27.3 / 12.3 s after.
 
@@ -34,3 +35,5 @@ Total energy of a MoS₂ monolayer (PBE, 8x8 k-points in the hexagonal cell) in 
 | NO₂, electric field gradient, axes in another order | 0.03 instead of 10.28 | equal |
 | H₃O⁺, energy with C along −z against +z | 0.53 eV (first commit) | equal |
 | H₃O⁺, force on O along z against the finite difference (Ha/bohr) | −0.0025, −0.0053 | −0.0092, −0.0092 |
+| H₂O, implicit Poisson solver with Neumann boundary conditions, skew against cubic cell | −1.97 Ha | stops with a message |
+| Same, with against without `CELL_REF` | 10.4 Ha | 0.002 meV |
