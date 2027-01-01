@@ -1,0 +1,1927 @@
+diff --git a/src/grid/common/grid_sphere_cache.c b/src/grid/common/grid_sphere_cache.c
+index 25293ac6d..aa8a84e43 100644
+--- a/src/grid/common/grid_sphere_cache.c
++++ b/src/grid/common/grid_sphere_cache.c
+@@ -23,11 +23,16 @@ static int single_sphere_bounds(const double disr_radius, const double dh[3][3],
+ 
+   int ibound = 0;
+ 
++  // dh_inv is negative for a cell vector along -x, -y or -z.
++  const double dx_inv = fabs(dh_inv[0][0]);
++  const double dy_inv = fabs(dh_inv[1][1]);
++  const double dz_inv = fabs(dh_inv[2][2]);
++
+   // The cube contains an even number of grid points in each direction and
+   // collocation is always performed on a pair of two opposing grid points.
+   // Hence, the points with index 0 and 1 are both assigned distance zero via
+   // the formular distance=(2*index-1)/2.
+-  const int kgmin = ceil(-1e-8 - disr_radius * dh_inv[2][2]);
++  const int kgmin = ceil(-1e-8 - disr_radius * dz_inv);
+   if (bounds != NULL) {
+     bounds[ibound] = kgmin;
+   }
+@@ -36,7 +41,7 @@ static int single_sphere_bounds(const double disr_radius, const double dh[3][3],
+     const int kd = (2 * kg - 1) / 2; // distance from center in grid points
+     const double kr = kd * dh[2][2]; // distance from center in a.u.
+     const double kremain = disr_radius * disr_radius - kr * kr;
+-    const int jgmin = ceil(-1e-8 - sqrt(fmax(0.0, kremain)) * dh_inv[1][1]);
++    const int jgmin = ceil(-1e-8 - sqrt(fmax(0.0, kremain)) * dy_inv);
+     if (bounds != NULL) {
+       bounds[ibound] = jgmin;
+     }
+@@ -45,7 +50,7 @@ static int single_sphere_bounds(const double disr_radius, const double dh[3][3],
+       const int jd = (2 * jg - 1) / 2; // distance from center in grid points
+       const double jr = jd * dh[1][1]; // distance from center in a.u.
+       const double jremain = kremain - jr * jr;
+-      const int igmin = ceil(-1e-8 - sqrt(fmax(0.0, jremain)) * dh_inv[0][0]);
++      const int igmin = ceil(-1e-8 - sqrt(fmax(0.0, jremain)) * dx_inv);
+       if (bounds != NULL) {
+         bounds[ibound] = igmin;
+       }
+@@ -102,8 +107,9 @@ void grid_sphere_cache_lookup(const double radius, const double dh[3][3],
+   // Prepare the cache.
+   grid_sphere_cache *cache = grid_library_get_sphere_cache();
+ 
+-  // Find or create cache entry for given grid.
+-  const double dr0 = dh[0][0], dr1 = dh[1][1], dr2 = dh[2][2];
++  // Find or create cache entry for given grid. The bounds do not depend on the
++  // direction of the cell vectors.
++  const double dr0 = fabs(dh[0][0]), dr1 = fabs(dh[1][1]), dr2 = fabs(dh[2][2]);
+   grid_sphere_cache_entry *entry = NULL;
+   bool found = false;
+ 
+diff --git a/src/grid/common/grid_sphere_cache.h b/src/grid/common/grid_sphere_cache.h
+index 5b153e02e..32aa8c1dc 100644
+--- a/src/grid/common/grid_sphere_cache.h
++++ b/src/grid/common/grid_sphere_cache.h
+@@ -40,6 +40,21 @@ grid_sphere_radius(const int index, const double drmin) {
+   return index * drmin / GRID_SPHERE_STEPS;
+ }
+ 
++/*******************************************************************************
++ * \brief Grid point i such that the center of the Gaussian lies between i and
++ *        i + 1. The routines for orthorhombic cells build the cube around it.
++ *        On a grid point, i is this point for dh > 0 and the point before for
++ *        dh < 0. Cells with a vector along +x and along -x then use the same
++ *        points in space. cube_center_index in realspace_grid_types.F has to
++ *        give the same i.
++ * \param center position of the Gaussian in units of dh
++ * \param dh     signed grid spacing
++ ******************************************************************************/
++GRID_SPHERE_HOST_DEVICE static inline int grid_cube_center(const double center,
++                                                           const double dh) {
++  return (dh < 0.0) ? (int)ceil(center) - 1 : (int)floor(center);
++}
++
+ /*******************************************************************************
+  * \brief Struct holding the sphere cache for one grid as specified by dr[3].
+  * \author Ole Schuett
+diff --git a/src/grid/cpu/grid_cpu_collint.h b/src/grid/cpu/grid_cpu_collint.h
+index 548c848af..335edfb32 100644
+--- a/src/grid/cpu/grid_cpu_collint.h
++++ b/src/grid/cpu/grid_cpu_collint.h
+@@ -355,14 +355,14 @@ ortho_cxyz_to_grid(const int lp, const double zetp, const double dh[3][3],
+   // hence (0.0,0.0,0.0) in real space is rsgrid%lb on the rsgrid in Fortran
+   // and (1,1,1) on grid here in C.
+ 
+-  // cubecenter(:) = FLOOR(MATMUL(dh_inv, rp))
++  // cubecenter(:) = MATMUL(dh_inv, rp), rounded as in grid_cube_center
+   int cubecenter[3];
+   for (int i = 0; i < 3; i++) {
+     double dh_inv_rp = 0.0;
+     for (int j = 0; j < 3; j++) {
+       dh_inv_rp += dh_inv[j][i] * rp[j];
+     }
+-    cubecenter[i] = (int)floor(dh_inv_rp);
++    cubecenter[i] = grid_cube_center(dh_inv_rp, dh[i][i]);
+   }
+ 
+   double roffset[3];
+@@ -379,7 +379,7 @@ ortho_cxyz_to_grid(const int lp, const double zetp, const double dh[3][3],
+   // Cube bounds.
+   int lb_cube[3], ub_cube[3];
+   for (int i = 0; i < 3; i++) {
+-    lb_cube[i] = (int)ceil(-1e-8 - disr_radius * dh_inv[i][i]);
++    lb_cube[i] = (int)ceil(-1e-8 - disr_radius * fabs(dh_inv[i][i]));
+     ub_cube[i] = 1 - lb_cube[i];
+     // If grid is not period check that cube fits without wrapping.
+     if (npts_global[i] != npts_local[i]) {
+diff --git a/src/grid/gpu/grid_gpu_internal_header.h b/src/grid/gpu/grid_gpu_internal_header.h
+index 91a060196..8ce816db1 100644
+--- a/src/grid/gpu/grid_gpu_internal_header.h
++++ b/src/grid/gpu/grid_gpu_internal_header.h
+@@ -272,11 +272,6 @@ compute_cube_properties(const T radius, const T *const __restrict__ dh_,
+   rp1 = compute_coordinates(dh_inv_, rp.x, rp.y, rp.z);
+   // convert_to_lattice_coordinates(dh_inv_, rp, &rp1);
+ 
+-  /* compute the grid point that is the closest to the sphere center. */
+-  cubecenter.x = std::floor(rp1.x);
+-  cubecenter.y = std::floor(rp1.y);
+-  cubecenter.z = std::floor(rp1.z);
+-
+   /* setting up the cube parameters */
+ 
+   if (orthorhombic_) {
+@@ -305,6 +300,10 @@ compute_cube_properties(const T radius, const T *const __restrict__ dh_,
+     const T disr_radius =
+         grid_sphere_radius(grid_sphere_index(radius, drmin), drmin);
+ 
++    cubecenter.x = grid_cube_center(rp1.x, dh_[0]);
++    cubecenter.y = grid_cube_center(rp1.y, dh_[4]);
++    cubecenter.z = grid_cube_center(rp1.z, dh_[8]);
++
+     rp2.x = cubecenter.x;
+     rp2.y = cubecenter.y;
+     rp2.z = cubecenter.z;
+@@ -328,9 +327,9 @@ compute_cube_properties(const T radius, const T *const __restrict__ dh_,
+     /* it is in the lattice vector frame */
+     rp3 = compute_coordinates(dh_inv_, rp2.x, rp2.y, rp2.z);
+     /* lower and upper bounds */
+-    lb_cube.x = std::ceil(-1e-8 - rp3.x);
+-    lb_cube.y = std::ceil(-1e-8 - rp3.y);
+-    lb_cube.z = std::ceil(-1e-8 - rp3.z);
++    lb_cube.x = std::ceil(-1e-8 - std::abs(rp3.x));
++    lb_cube.y = std::ceil(-1e-8 - std::abs(rp3.y));
++    lb_cube.z = std::ceil(-1e-8 - std::abs(rp3.z));
+ 
+     /* it is in the lattice vector frame */
+     rp2 = compute_coordinates(dh_inv_, roffset.x, roffset.y, roffset.z);
+@@ -348,6 +347,11 @@ compute_cube_properties(const T radius, const T *const __restrict__ dh_,
+     cube_size.z = 2 - 2 * lb_cube.z;
+     return disr_radius;
+   } else {
++    /* grid point below the center of the Gaussian */
++    cubecenter.x = std::floor(rp1.x);
++    cubecenter.y = std::floor(rp1.y);
++    cubecenter.z = std::floor(rp1.z);
++
+     int3 ub_cube;
+ 
+     lb_cube.x = INT_MAX;
+diff --git a/src/grid/grid_task_list.c b/src/grid/grid_task_list.c
+index 0d7c9d01f..1804a80bd 100644
+--- a/src/grid/grid_task_list.c
++++ b/src/grid/grid_task_list.c
+@@ -132,6 +132,18 @@ void grid_create_task_list(
+     cp_assert(task_list != NULL);
+     memset(task_list, 0, sizeof(grid_task_list_internal));
+     *task_list_out = task_list;
++
++    // Resolve AUTO to a concrete backend.
++    if (config.backend == GRID_BACKEND_AUTO) {
++#if (defined(__OFFLOAD_CUDA) || defined(__OFFLOAD_HIP)) &&                     \
++    !defined(__NO_OFFLOAD_GRID)
++      task_list->backend = GRID_BACKEND_GPU;
++#else
++      task_list->backend = GRID_BACKEND_CPU;
++#endif
++    } else {
++      task_list->backend = config.backend;
++    }
+   } else {
+     // Reuse existing task list.
+     task_list = (grid_task_list_internal *)*task_list_out;
+@@ -148,29 +160,6 @@ void grid_create_task_list(
+     task_list->empty = false;
+   }
+ 
+-  // Resolve AUTO to a concrete backend.
+-  if (config.backend == GRID_BACKEND_AUTO) {
+-#if (defined(__OFFLOAD_CUDA) || defined(__OFFLOAD_HIP)) &&                     \
+-    !defined(__NO_OFFLOAD_GRID)
+-    task_list->backend = GRID_BACKEND_GPU;
+-#else
+-    task_list->backend = GRID_BACKEND_CPU;
+-#endif
+-  } else {
+-    task_list->backend = config.backend;
+-  }
+-
+-  // For diagonal dh, the GPU backend ignores orthorhombic and uses the routines
+-  // for cell vectors along +x, +y and +z. They are wrong along -x, -y or -z.
+-  const bool diagonal = dh[0][0][1] == 0.0 && dh[0][0][2] == 0.0 &&
+-                        dh[0][1][0] == 0.0 && dh[0][1][2] == 0.0 &&
+-                        dh[0][2][0] == 0.0 && dh[0][2][1] == 0.0;
+-  const bool negative =
+-      dh[0][0][0] < 0.0 || dh[0][1][1] < 0.0 || dh[0][2][2] < 0.0;
+-  if (task_list->backend == GRID_BACKEND_GPU && diagonal && negative) {
+-    task_list->backend = GRID_BACKEND_CPU;
+-  }
+-
+   // Keep the arguments as long as calls are to be written to file.
+   if (dump_count[0] < config.dump || dump_count[1] < config.dump) {
+     char **data = &task_list->dump;
+diff --git a/src/grid/grid_unittest.c b/src/grid/grid_unittest.c
+index 4bc009d5b..a37ce01fe 100644
+--- a/src/grid/grid_unittest.c
++++ b/src/grid/grid_unittest.c
+@@ -191,6 +191,10 @@ int main(int argc, char *argv[]) {
+   errors += run_test(argv[1], "ortho_density_l3333.task");
+   errors += run_test(argv[1], "ortho_density_l0505.task");
+   errors += run_test(argv[1], "ortho_non_periodic.task");
++  // ortho_density_l0122.task (Gaussian on a grid point) with cell vectors along
++  // -x, -y, +z and ortho_density_l2200.task with cell vectors along -x, -y, -z
++  errors += run_test(argv[1], "ortho_negative_xy.task");
++  errors += run_test(argv[1], "ortho_negative_xyz.task");
+   errors += run_test(argv[1], "ortho_tau.task");
+   errors += run_test(argv[1], "general_density.task");
+   errors += run_test(argv[1], "general_tau.task");
+diff --git a/src/grid/ref/grid_ref_collint.h b/src/grid/ref/grid_ref_collint.h
+index de1512ff7..823351fd7 100644
+--- a/src/grid/ref/grid_ref_collint.h
++++ b/src/grid/ref/grid_ref_collint.h
+@@ -47,7 +47,8 @@ ortho_cx_to_grid(const int lp, const int k1, const int k2, const int j1,
+   const int jd = (2 * j1 - 1) / 2; // distance from center in grid points
+   const double jr = jd * dh[1][1]; // distance from center in a.u.
+   const double jremain = kremain - jr * jr;
+-  const int istart = (int)ceil(-1e-8 - sqrt(fmax(0.0, jremain)) * dh_inv[0][0]);
++  const double dx_inv = fabs(dh_inv[0][0]);
++  const int istart = (int)ceil(-1e-8 - sqrt(fmax(0.0, jremain)) * dx_inv);
+   const int iend = 1 - istart;
+ 
+   for (int i = istart; i <= iend; i++) {
+@@ -145,7 +146,8 @@ static inline void ortho_cxy_to_grid(
+   const int kd = (2 * k1 - 1) / 2; // distance from center in grid points
+   const double kr = kd * dh[2][2]; // distance from center in a.u.
+   const double kremain = disr_radius * disr_radius - kr * kr;
+-  const int jstart = (int)ceil(-1e-8 - sqrt(fmax(0.0, kremain)) * dh_inv[1][1]);
++  const double dy_inv = fabs(dh_inv[1][1]);
++  const int jstart = (int)ceil(-1e-8 - sqrt(fmax(0.0, kremain)) * dy_inv);
+ 
+   const size_t cx_size = (lp + 1) * 4;
+   double cx[cx_size];
+@@ -220,14 +222,14 @@ ortho_cxyz_to_grid(const int lp, const double zetp, const double dh[3][3],
+   // hence (0.0,0.0,0.0) in real space is rsgrid%lb on the rsgrid in Fortran
+   // and (1,1,1) on grid here in C.
+ 
+-  // cubecenter(:) = FLOOR(MATMUL(dh_inv, rp))
++  // cubecenter(:) = MATMUL(dh_inv, rp), rounded as in grid_cube_center
+   int cubecenter[3];
+   for (int i = 0; i < 3; i++) {
+     double dh_inv_rp = 0.0;
+     for (int j = 0; j < 3; j++) {
+       dh_inv_rp += dh_inv[j][i] * rp[j];
+     }
+-    cubecenter[i] = (int)floor(dh_inv_rp);
++    cubecenter[i] = grid_cube_center(dh_inv_rp, dh[i][i]);
+   }
+ 
+   double roffset[3];
+@@ -236,14 +238,15 @@ ortho_cxyz_to_grid(const int lp, const double zetp, const double dh[3][3],
+   }
+ 
+   // The radius is discretized, which makes sphere bounds cacheable.
+-  const double drmin = fmin(dh[0][0], fmin(dh[1][1], dh[2][2]));
++  const double drmin =
++      fmin(fabs(dh[0][0]), fmin(fabs(dh[1][1]), fabs(dh[2][2])));
+   const double disr_radius =
+       grid_sphere_radius(grid_sphere_index(radius, drmin), drmin);
+ 
+   // Cube bounds.
+   int lb_cube[3], ub_cube[3];
+   for (int i = 0; i < 3; i++) {
+-    lb_cube[i] = (int)ceil(-1e-8 - disr_radius * dh_inv[i][i]);
++    lb_cube[i] = (int)ceil(-1e-8 - disr_radius * fabs(dh_inv[i][i]));
+     ub_cube[i] = 1 - lb_cube[i];
+     // If grid is not period check that cube fits without wrapping.
+     if (npts_global[i] != npts_local[i]) {
+@@ -307,7 +310,7 @@ ortho_cxyz_to_grid(const int lp, const double zetp, const double dh[3][3],
+   const int (*map)[2 * cmax + 1] = (const int (*)[2 * cmax + 1]) map_mutable;
+ 
+   // Loop over k dimension of the cube.
+-  const int kstart = (int)ceil(-1e-8 - disr_radius * dh_inv[2][2]);
++  const int kstart = (int)ceil(-1e-8 - disr_radius * fabs(dh_inv[2][2]));
+   const size_t cxy_size = (lp + 1) * (lp + 1) * 2;
+   double cxy[cxy_size];
+   for (int k1 = kstart; k1 <= 0; k1++) {
+diff --git a/src/grid/sample_tasks/ortho_negative_xy.task b/src/grid/sample_tasks/ortho_negative_xy.task
+new file mode 100644
+index 000000000..ad15513de
+--- /dev/null
++++ b/src/grid/sample_tasks/ortho_negative_xy.task
+@@ -0,0 +1,1154 @@
++#Grid task v10
++orthorhombic 1
++border_mask 0
++func 100
++la_max 1
++la_min 0
++lb_max 2
++lb_min 2
++zeta 1.694896153399999993994e+00
++zetb 8.499999999999999777955e-01
++rscale 2.000000000000000000000e+00
++dh 0 -2.099695703206269914443e-01 0.000000000000000000000e+00 0.000000000000000000000e+00
++dh 1 0.000000000000000000000e+00 -2.099695703206269914443e-01 0.000000000000000000000e+00
++dh 2 0.000000000000000000000e+00 0.000000000000000000000e+00 2.099695703206269914443e-01
++dh_inv 0 -4.762594877310001528770e+00 0.000000000000000000000e+00 0.000000000000000000000e+00
++dh_inv 1 0.000000000000000000000e+00 -4.762594877310001528770e+00 0.000000000000000000000e+00
++dh_inv 2 0.000000000000000000000e+00 0.000000000000000000000e+00 4.762594877310001528770e+00
++ra 0.000000000000000000000e+00 0.000000000000000000000e+00 0.000000000000000000000e+00
++rab 0.000000000000000000000e+00 0.000000000000000000000e+00 0.000000000000000000000e+00
++npts_global 54 54 54
++npts_local 54 54 54
++shift_local 0 0 0
++border_width 0 0 0
++radius 1.000000000000000000000e+00
++o1 4
++o2 0
++n1 16
++n2 10
++pab 0 0 0.000000000000000000000e+00
++pab 0 1 0.000000000000000000000e+00
++pab 0 2 0.000000000000000000000e+00
++pab 0 3 0.000000000000000000000e+00
++pab 0 4 0.000000000000000000000e+00
++pab 0 5 0.000000000000000000000e+00
++pab 0 6 0.000000000000000000000e+00
++pab 0 7 0.000000000000000000000e+00
++pab 0 8 0.000000000000000000000e+00
++pab 0 9 0.000000000000000000000e+00
++pab 0 10 0.000000000000000000000e+00
++pab 0 11 0.000000000000000000000e+00
++pab 0 12 0.000000000000000000000e+00
++pab 0 13 0.000000000000000000000e+00
++pab 0 14 0.000000000000000000000e+00
++pab 0 15 0.000000000000000000000e+00
++pab 1 0 0.000000000000000000000e+00
++pab 1 1 0.000000000000000000000e+00
++pab 1 2 0.000000000000000000000e+00
++pab 1 3 0.000000000000000000000e+00
++pab 1 4 0.000000000000000000000e+00
++pab 1 5 0.000000000000000000000e+00
++pab 1 6 0.000000000000000000000e+00
++pab 1 7 0.000000000000000000000e+00
++pab 1 8 0.000000000000000000000e+00
++pab 1 9 0.000000000000000000000e+00
++pab 1 10 0.000000000000000000000e+00
++pab 1 11 0.000000000000000000000e+00
++pab 1 12 0.000000000000000000000e+00
++pab 1 13 0.000000000000000000000e+00
++pab 1 14 0.000000000000000000000e+00
++pab 1 15 0.000000000000000000000e+00
++pab 2 0 0.000000000000000000000e+00
++pab 2 1 0.000000000000000000000e+00
++pab 2 2 0.000000000000000000000e+00
++pab 2 3 0.000000000000000000000e+00
++pab 2 4 0.000000000000000000000e+00
++pab 2 5 0.000000000000000000000e+00
++pab 2 6 0.000000000000000000000e+00
++pab 2 7 0.000000000000000000000e+00
++pab 2 8 0.000000000000000000000e+00
++pab 2 9 0.000000000000000000000e+00
++pab 2 10 0.000000000000000000000e+00
++pab 2 11 0.000000000000000000000e+00
++pab 2 12 0.000000000000000000000e+00
++pab 2 13 0.000000000000000000000e+00
++pab 2 14 0.000000000000000000000e+00
++pab 2 15 0.000000000000000000000e+00
++pab 3 0 0.000000000000000000000e+00
++pab 3 1 0.000000000000000000000e+00
++pab 3 2 0.000000000000000000000e+00
++pab 3 3 0.000000000000000000000e+00
++pab 3 4 0.000000000000000000000e+00
++pab 3 5 0.000000000000000000000e+00
++pab 3 6 0.000000000000000000000e+00
++pab 3 7 0.000000000000000000000e+00
++pab 3 8 0.000000000000000000000e+00
++pab 3 9 0.000000000000000000000e+00
++pab 3 10 0.000000000000000000000e+00
++pab 3 11 0.000000000000000000000e+00
++pab 3 12 0.000000000000000000000e+00
++pab 3 13 0.000000000000000000000e+00
++pab 3 14 0.000000000000000000000e+00
++pab 3 15 0.000000000000000000000e+00
++pab 4 0 -6.960984386201354211649e-17
++pab 4 1 -3.552945256872190322533e-10
++pab 4 2 1.776468247909795219946e-10
++pab 4 3 1.776468834838493397792e-10
++pab 4 4 1.329801363921547624679e-17
++pab 4 5 3.642575171228472024802e-10
++pab 4 6 -1.821283094580689404295e-10
++pab 4 7 -1.821283696315799313182e-10
++pab 4 8 4.594552815514841238209e-17
++pab 4 9 1.569365159133880457250e-10
++pab 4 10 -7.846806446524235427214e-11
++pab 4 11 -7.846809039036600608213e-11
++pab 4 12 -5.079940477318341046486e-19
++pab 4 13 -4.015626147659680394334e-12
++pab 4 14 2.007808122865633127771e-12
++pab 4 15 2.007808786226795574742e-12
++pab 5 0 2.233643563609162192863e-10
++pab 5 1 2.270412105151365769257e-09
++pab 5 2 2.270410773846381305408e-09
++pab 5 3 -2.549353388273484632998e-10
++pab 5 4 -4.267072144695558213811e-11
++pab 5 5 -2.327687640749493138580e-09
++pab 5 6 -2.327686275859766053432e-09
++pab 5 7 2.613665757120958964102e-10
++pab 5 8 -1.474302017453228528280e-10
++pab 5 9 -1.002859711336254795693e-09
++pab 5 10 -1.002859123287887422236e-09
++pab 5 11 1.126070371655106348637e-10
++pab 5 12 1.630190304370064762726e-12
++pab 5 13 2.566070808684063257128e-11
++pab 5 14 2.566069304010545244681e-11
++pab 5 15 -2.881390073484507522854e-12
++pab 6 0 2.233638867480062437800e-10
++pab 6 1 2.270411105037486254785e-09
++pab 6 2 -2.549353745169593765267e-10
++pab 6 3 2.270410727783412762184e-09
++pab 6 4 -4.267063173379814027139e-11
++pab 6 5 -2.327686615405807539130e-09
++pab 6 6 2.613666123020462740940e-10
++pab 6 7 -2.327686228634770463380e-09
++pab 6 8 -1.474298917803526483688e-10
++pab 6 9 -1.002859269577723928810e-09
++pab 6 10 1.126070529299054752354e-10
++pab 6 11 -1.002859102941495318674e-09
++pab 6 12 1.630186877625571185461e-12
++pab 6 13 2.566069678332556727158e-11
++pab 6 14 -2.881390476839194465725e-12
++pab 6 15 2.566069251950739151647e-11
++pab 7 0 1.344188678921233350744e-16
++pab 7 1 1.776474402581660392228e-10
++pab 7 2 -3.552939049734900445600e-10
++pab 7 3 1.776469034925453718573e-10
++pab 7 4 -2.567889596391998451648e-17
++pab 7 5 -1.821289404516054374963e-10
++pab 7 6 3.642568807504141670609e-10
++pab 7 7 -1.821283901450340325841e-10
++pab 7 8 -8.872230616639803135756e-17
++pab 7 9 -7.846833632216369779240e-11
++pab 7 10 1.569362417390257495265e-10
++pab 7 11 -7.846809922837170328522e-11
++pab 7 12 9.808592363593191883513e-19
++pab 7 13 2.007815079011150863023e-12
++pab 7 14 -4.015619132216602058024e-12
++pab 7 15 2.007809012354132211818e-12
++pab 8 0 2.233645988275820242565e-10
++pab 8 1 -2.549339076102595073792e-10
++pab 8 2 2.270411783665947314144e-09
++pab 8 3 2.270412713873519403617e-09
++pab 8 4 -4.267076776691336708960e-11
++pab 8 5 2.613651083897883825686e-10
++pab 8 6 -2.327687311153983608461e-09
++pab 8 7 -2.327688264827840841089e-09
++pab 8 8 -1.474303617838806511255e-10
++pab 8 9 1.126064049851441449257e-10
++pab 8 10 -1.002859569333500189356e-09
++pab 8 11 -1.002859980213840149621e-09
++pab 8 12 1.630192073843917482200e-12
++pab 8 13 -2.881373897551703410919e-12
++pab 8 14 2.566070445329891871202e-11
++pab 8 15 2.566071496673256733454e-11
++pab 9 0 -6.480902403010980528390e-17
++pab 9 1 1.776470854290529671811e-10
++pab 9 2 1.776470801825105484148e-10
++pab 9 3 -3.552937869763947116365e-10
++pab 9 4 1.238088232470450672895e-17
++pab 9 5 -1.821285766712417908333e-10
++pab 9 6 -1.821285712923452266315e-10
++pab 9 7 3.642567597766139639022e-10
++pab 9 8 4.277677801124962513845e-17
++pab 9 9 -7.846817959122434793259e-11
++pab 9 10 -7.846817727378339525439e-11
++pab 9 11 1.569361896187377093673e-10
++pab 9 12 -4.728651886274849874063e-19
++pab 9 13 2.007811068648529127414e-12
++pab 9 14 2.007811009350968930254e-12
++pab 9 15 -4.015617798580927786561e-12
++ngrid_nonzero 919
++grid 1 0 0 -6.028105034531912193951e-12
++grid 2 0 0 -3.44421856598339878e-11
++grid 3 0 0 -6.633319859716673526980e-11
++grid 4 0 0 -7.16902641412164525e-11
++grid 5 0 0 -5.10093543792821329e-11
++grid 48 0 0 2.565663964904341309860e-11
++grid 49 0 0 5.100935792685826475026e-11
++grid 50 0 0 7.169027037357019755720e-11
++grid 51 0 0 6.63332062860204390e-11
++grid 52 0 0 3.444219164825923356316e-11
++grid 53 0 0 6.028107130732186561025e-12
++grid 0 1 0 -6.028097575205309161884e-12
++grid 1 1 0 6.047072974515110139513e-11
++grid 2 1 0 1.201665885913569824476e-10
++grid 3 1 0 1.164098471454839678391e-10
++grid 4 1 0 7.066283816162597502049e-11
++grid 5 1 0 2.84214518550169442e-11
++grid 48 1 0 4.51298224083621928e-11
++grid 49 1 0 9.651464129923938031237e-11
++grid 50 1 0 1.481029864603999814651e-10
++grid 51 1 0 1.515599782859475148885e-10
++grid 52 1 0 8.426443650468467313712e-11
++grid 53 1 0 3.00622914665560308e-12
++grid 0 2 0 -3.444213426408896873526e-11
++grid 1 2 0 1.201666142632366143122e-10
++grid 2 2 0 2.528937489355520880834e-10
++grid 3 2 0 2.640567869986353107506e-10
++grid 4 2 0 1.818294212692365383405e-10
++grid 49 2 0 8.578396458858039133491e-11
++grid 50 2 0 1.220743779650357011017e-10
++grid 51 2 0 9.989040413593478173938e-11
++grid 52 2 0 6.13373115041937029e-12
++grid 53 2 0 -7.567619214437913134056e-11
++grid 0 3 0 -6.633309397855220951093e-11
++grid 1 3 0 1.16409911396111833e-10
++grid 2 3 0 2.640568161037399140390e-10
++grid 3 3 0 2.801829829364284608195e-10
++grid 4 3 0 1.963182278346589371223e-10
++grid 49 3 0 4.654237710218961875594e-11
++grid 50 3 0 5.157157895637539567492e-11
++grid 51 3 0 4.49410355506726646e-12
++grid 52 3 0 -8.938979585499236888785e-11
++grid 53 3 0 -1.442086449375701445140e-10
++grid 0 4 0 -7.169014802907136106283e-11
++grid 1 4 0 7.066291650342084901503e-11
++grid 2 4 0 1.818294638058087089906e-10
++grid 3 4 0 1.963182428909457753439e-10
++grid 50 4 0 1.660923105030728639111e-12
++grid 51 4 0 -4.61073776844396580e-11
++grid 52 4 0 -1.156907269679005483194e-10
++grid 53 4 0 -1.436338531723704491126e-10
++grid 0 5 0 -5.100927046292970929013e-11
++grid 1 5 0 2.84215117154008791e-11
++grid 52 5 0 -8.28769819723724568e-11
++grid 53 5 0 -9.447947579160899668281e-11
++grid 0 48 0 2.565659264670077169829e-11
++grid 1 48 0 4.51297712785829795e-11
++grid 52 48 0 -3.36802560707515942e-11
++grid 53 48 0 -8.041342166059569192181e-12
++grid 0 49 0 5.100926361244505019833e-11
++grid 1 49 0 9.651453449569645239809e-11
++grid 2 49 0 8.578386452670597009381e-11
++grid 3 49 0 4.654230047049182605628e-11
++grid 50 49 0 -7.201118310807730871754e-11
++grid 51 49 0 -1.015651047048245432016e-10
++grid 52 49 0 -9.245550621807117607863e-11
++grid 53 49 0 -3.04565824126584116e-11
++grid 0 50 0 7.169013599419400739039e-11
++grid 1 50 0 1.481028247571521346984e-10
++grid 2 50 0 1.22074214482564620e-10
++grid 3 50 0 5.15714435616822304e-11
++grid 4 50 0 1.66083351493229441e-12
++grid 49 50 0 -7.201117830503107116927e-11
++grid 50 50 0 -1.419405175296096874108e-10
++grid 51 50 0 -2.017823149825539066198e-10
++grid 52 50 0 -1.88212964697245473e-10
++grid 53 50 0 -7.513190890701851447461e-11
++grid 0 51 0 6.633307913112614951349e-11
++grid 1 51 0 1.515598088145539689559e-10
++grid 2 51 0 9.989020943684368590907e-11
++grid 3 51 0 4.49392174507250781e-12
++grid 4 51 0 -4.61075101676757981e-11
++grid 49 51 0 -1.015650870258763991270e-10
++grid 50 51 0 -2.017822970148101014835e-10
++grid 51 51 0 -2.891710134523092654313e-10
++grid 52 51 0 -2.745572442796260975867e-10
++grid 53 51 0 -1.237611002890745592709e-10
++grid 0 52 0 3.444212270024544020399e-11
++grid 1 52 0 8.426432359098554382359e-11
++grid 2 52 0 6.13356572163272710e-12
++grid 3 52 0 -8.938998256121104279385e-11
++grid 4 52 0 -1.15690881704015734e-10
++grid 5 52 0 -8.28770764582207791e-11
++grid 48 52 0 -3.36802346122516305e-11
++grid 49 52 0 -9.245546592617057902436e-11
++grid 50 52 0 -1.882129134143174078484e-10
++grid 51 52 0 -2.745572071816490982234e-10
++grid 52 52 0 -2.651610529263027559474e-10
++grid 53 52 0 -1.287547637065073538177e-10
++grid 0 53 0 6.028093527374539512766e-12
++grid 1 53 0 3.006188606878002488593e-12
++grid 2 53 0 -7.56762932910225118e-11
++grid 3 53 0 -1.44208796502781820e-10
++grid 4 53 0 -1.43633999567659378e-10
++grid 5 53 0 -9.447957367243995998825e-11
++grid 48 53 0 -8.041306809289687779633e-12
++grid 49 53 0 -3.045651362956251855097e-11
++grid 50 53 0 -7.513181525726473566965e-11
++grid 51 53 0 -1.23761018132264785e-10
++grid 52 53 0 -1.287547262675719343328e-10
++grid 53 53 0 -6.64831509876839940e-11
++grid 0 0 1 6.028094525106952072100e-12
++grid 1 0 1 3.006191375866162835013e-12
++grid 2 0 1 -7.56762695788935520e-11
++grid 3 0 1 -1.44208758931189481e-10
++grid 4 0 1 -1.436339661698138477041e-10
++grid 5 0 1 -9.447955364640050955492e-11
++grid 48 0 1 -8.041295197823206496918e-12
++grid 49 0 1 -3.045648520911725990192e-11
++grid 50 0 1 -7.513176342538689040658e-11
++grid 51 0 1 -1.237609502379225929531e-10
++grid 52 0 1 -1.287546671303599234339e-10
++grid 53 0 1 -6.648312341816288241306e-11
++grid 0 1 1 3.006227072934952620526e-12
++grid 1 1 1 7.461146888464176938951e-11
++grid 2 1 1 8.401639836141410491981e-11
++grid 3 1 1 4.192325157631510369178e-11
++grid 4 1 1 2.59642608078369130e-13
++grid 5 1 1 -1.45995621790868507e-11
++grid 48 1 1 1.14797826119499755e-11
++grid 49 1 1 1.496342606533406530851e-11
++grid 50 1 1 7.391137820051456512504e-13
++grid 51 1 1 -3.973281258519708887283e-11
++grid 52 1 1 -8.01779674688742478e-11
++grid 53 1 1 -6.923710257017972470257e-11
++grid 0 2 1 -7.567619730674059408889e-11
++grid 1 2 1 8.40164263128573137e-11
++grid 2 2 1 1.87435689590795671e-10
++grid 3 2 1 1.821734822998146726410e-10
++grid 4 2 1 1.14657556214677428e-10
++grid 49 2 1 2.016600636514916338359e-11
++grid 50 2 1 1.141311247100326062365e-12
++grid 51 2 1 -6.343519802509510539332e-11
++grid 52 2 1 -1.486366544489115750244e-10
++grid 53 2 1 -1.719019081005519058186e-10
++grid 0 3 1 -1.442086558319737795926e-10
++grid 1 3 1 4.192330699928888811380e-11
++grid 2 3 1 1.821735048419153192192e-10
++grid 3 3 1 2.03275959901276267e-10
++grid 4 3 1 1.41454529945591372e-10
++grid 49 3 1 4.335053964547038217168e-12
++grid 50 3 1 -2.850895074871466193707e-11
++grid 51 3 1 -1.09903376398730834e-10
++grid 52 3 1 -2.11742807335550865e-10
++grid 53 3 1 -2.456290136980329824744e-10
++grid 0 4 1 -1.436338644300001805533e-10
++grid 1 4 1 2.597059818477694746469e-13
++grid 2 4 1 1.146575885549728550778e-10
++grid 3 4 1 1.414545410655214845870e-10
++grid 50 4 1 -4.074697391325037624325e-11
++grid 51 4 1 -1.103873918944373684288e-10
++grid 52 4 1 -1.92345448017666403e-10
++grid 53 4 1 -2.200382467081056941774e-10
++grid 0 5 1 -9.447948315567982297461e-11
++grid 1 5 1 -1.45995144681578673e-11
++grid 52 5 1 -1.20188082547589577e-10
++grid 53 5 1 -1.363322658988887106188e-10
++grid 0 48 1 -8.041349412392201892528e-12
++grid 1 48 1 1.14797254915832840e-11
++grid 52 48 1 -5.10070581901505035e-11
++grid 53 48 1 -3.501043929757927088819e-11
++grid 0 49 1 -3.045660085730230983736e-11
++grid 1 49 1 1.496330082348975312333e-11
++grid 2 49 1 2.016589531999863464307e-11
++grid 3 49 1 4.334973467532072512726e-12
++grid 50 49 1 -8.287689174863576558896e-11
++grid 51 49 1 -1.254105340908819924726e-10
++grid 52 49 1 -1.36068886270867004e-10
++grid 53 49 1 -9.637047598285554690897e-11
++grid 0 50 1 -7.513194449747730392748e-11
++grid 1 50 1 7.38909933422673980e-13
++grid 2 50 1 1.14112182824864273e-12
++grid 3 50 1 -2.85090955714016472e-11
++grid 4 50 1 -4.07470637792417212e-11
++grid 49 50 1 -8.287688593755640818106e-11
++grid 50 50 1 -1.675613187832602292809e-10
++grid 51 50 1 -2.524301891122723975796e-10
++grid 52 50 1 -2.732429055254222248376e-10
++grid 53 50 1 -1.967229971315159384708e-10
++grid 0 51 1 -1.237611512093540038138e-10
++grid 1 51 1 -3.97330526908208956e-11
++grid 2 51 1 -6.34354373926576338e-11
++grid 3 51 1 -1.09903574211994550e-10
++grid 4 51 1 -1.103875240730343338015e-10
++grid 49 51 1 -1.254105121530629688006e-10
++grid 50 51 1 -2.524301653482522783319e-10
++grid 51 51 1 -3.771549977002950811551e-10
++grid 52 51 1 -4.036956617668021747129e-10
++grid 53 51 1 -2.897216061715735105863e-10
++grid 0 52 1 -1.287548156297986346340e-10
++grid 1 52 1 -8.017816458061289780375e-11
++grid 2 52 1 -1.48636874587418313e-10
++grid 3 52 1 -2.117430119910786414349e-10
++grid 4 52 1 -1.923455994521996456346e-10
++grid 5 52 1 -1.20188169376763344e-10
++grid 48 52 1 -5.10070327502059435e-11
++grid 49 52 1 -1.360688355019941562123e-10
++grid 50 52 1 -2.732428352008083232989e-10
++grid 51 52 1 -4.036956045126667765922e-10
++grid 52 52 1 -4.220245551598159791278e-10
++grid 53 52 1 -2.922119706406665884484e-10
++grid 0 53 1 -6.648318579798225765344e-11
++grid 1 53 1 -6.923720964607583718193e-11
++grid 2 53 1 -1.719020541094538105836e-10
++grid 3 53 1 -2.456291760393711073906e-10
++grid 4 53 1 -2.20038384076156497e-10
++grid 5 53 1 -1.36332352390522174e-10
++grid 48 53 1 -3.501039767203772547826e-11
++grid 49 53 1 -9.637038952171568282731e-11
++grid 50 53 1 -1.967228672772148490606e-10
++grid 51 53 1 -2.89721472984313993e-10
++grid 52 53 1 -2.922118915863866860924e-10
++grid 53 53 1 -1.823629260631446674040e-10
++grid 0 0 2 3.444211983125873705943e-11
++grid 1 0 2 8.426431502334441144484e-11
++grid 2 0 2 6.13358444576525082e-12
++grid 3 0 2 -8.93899410764972746e-11
++grid 4 0 2 -1.15690841166884042e-10
++grid 5 0 2 -8.28770510523562413e-11
++grid 48 0 2 -3.36802170753283878e-11
++grid 49 0 2 -9.245542265075670443519e-11
++grid 50 0 2 -1.882128336358317802155e-10
++grid 51 0 2 -2.74557101147533485e-10
++grid 52 0 2 -2.651609587912020710461e-10
++grid 53 0 2 -1.28754719480138135e-10
++grid 0 1 2 8.426440416171301910376e-11
++grid 1 1 2 1.834169735363809794919e-10
++grid 2 1 2 1.596021007405701178845e-10
++grid 3 1 2 7.12569644271986035e-11
++grid 4 1 2 3.13827288881451012e-12
++grid 5 1 2 -1.83470987582799008e-11
++grid 48 1 2 -1.66767936225527641e-11
++grid 49 1 2 -5.168002265093425654123e-11
++grid 50 1 2 -1.160839486427028367769e-10
++grid 51 1 2 -1.83737665589292767e-10
++grid 52 1 2 -1.874355432646233693208e-10
++grid 53 1 2 -8.01779916607187973e-11
++grid 0 2 2 6.133716161910522384809e-12
++grid 1 2 2 1.59602151671690126e-10
++grid 2 2 2 2.135321604684197578860e-10
++grid 3 2 2 1.66640399561316683e-10
++grid 4 2 2 8.818292110528420652655e-11
++grid 49 2 2 -3.183711274874326607976e-11
++grid 50 2 2 -8.614520658245518890132e-11
++grid 51 2 2 -1.62171270874480523e-10
++grid 52 2 2 -2.057005498181665651304e-10
++grid 53 2 2 -1.486366621265569426358e-10
++grid 0 3 2 -8.938980813270245957519e-11
++grid 1 3 2 7.125703384052564123754e-11
++grid 2 3 2 1.666404243443956059743e-10
++grid 3 3 2 1.621613788064298234870e-10
++grid 4 3 2 1.03417217761578604e-10
++grid 49 3 2 -2.55667313728204078e-11
++grid 50 3 2 -7.567242193201244654690e-11
++grid 51 3 2 -1.56426776211710774e-10
++grid 52 3 2 -2.255812690557997562471e-10
++grid 53 3 2 -2.11742809971709199e-10
++grid 0 4 2 -1.156907380725897673026e-10
++grid 1 4 2 3.138334781031703230550e-12
++grid 2 4 2 8.818295032574682350558e-11
++grid 3 4 2 1.03417226938204191e-10
++grid 50 4 2 -5.85506262008252422e-11
++grid 51 4 2 -1.230892764409650800964e-10
++grid 52 4 2 -1.855677772387874116730e-10
++grid 53 4 2 -1.923454501261145254608e-10
++grid 0 5 2 -8.28769894113583041e-11
++grid 1 5 2 -1.83470584366493824e-11
++grid 52 5 2 -1.10894482293980668e-10
++grid 53 5 2 -1.20188084266032742e-10
++grid 0 48 2 -3.36802695823089469e-11
++grid 1 48 2 -1.66768478625829054e-11
++grid 52 48 2 -5.64033977099872435e-11
++grid 53 48 2 -5.10070655747452511e-11
++grid 0 49 2 -9.245554215655377470460e-11
++grid 1 49 2 -5.168014894231275840333e-11
++grid 2 49 2 -3.183722046733258077535e-11
++grid 3 49 2 -2.55668058989765609e-11
++grid 50 49 2 -7.75165099681200804e-11
++grid 51 49 2 -1.24190530400884213e-10
++grid 52 49 2 -1.503823719475649703528e-10
++grid 53 49 2 -1.360689063902500386686e-10
++grid 0 50 2 -1.882130383865481932002e-10
++grid 1 50 2 -1.160841722262037240874e-10
++grid 2 50 2 -8.614540332392232215225e-11
++grid 3 50 2 -7.56725626947150574e-11
++grid 4 50 2 -5.85507079667094594e-11
++grid 49 50 2 -7.75165042513406699e-11
++grid 50 50 2 -1.611118459933065765400e-10
++grid 51 50 2 -2.553204092756929137612e-10
++grid 52 50 2 -3.051526851364734207692e-10
++grid 53 50 2 -2.732429480421526590380e-10
++grid 0 51 2 -2.745573595048382672668e-10
++grid 1 51 2 -1.837379628951252053651e-10
++grid 2 51 2 -1.621715443144024135589e-10
++grid 3 51 2 -1.564269809269691334230e-10
++grid 4 51 2 -1.23089401001523972e-10
++grid 49 51 2 -1.241905082346693001826e-10
++grid 50 51 2 -2.553203838969235945814e-10
++grid 51 51 2 -3.97935780571942859e-10
++grid 52 51 2 -4.643439320411228100090e-10
++grid 53 51 2 -4.036957308718814169869e-10
++grid 0 52 2 -2.651611881850322697440e-10
++grid 1 52 2 -1.874358349175380875659e-10
++grid 2 52 2 -2.057008369140174281208e-10
++grid 3 52 2 -2.25581498015701552e-10
++grid 4 52 2 -1.85567925307128384e-10
++grid 5 52 2 -1.10894558982204339e-10
++grid 48 52 2 -5.64033729115279887e-11
++grid 49 52 2 -1.503823195882848832357e-10
++grid 50 52 2 -3.051526072428845651537e-10
++grid 51 52 2 -4.64343862778023740e-10
++grid 52 52 2 -5.197318701365292410795e-10
++grid 53 52 2 -4.22024640490941203e-10
++grid 0 53 2 -1.287548428097977333168e-10
++grid 1 53 2 -8.017819544032944922329e-11
++grid 2 53 2 -1.48636888296269215e-10
++grid 3 53 2 -2.117430076303440624675e-10
++grid 4 53 2 -1.923455885214263524375e-10
++grid 5 53 2 -1.20188160902870196e-10
++grid 48 53 2 -5.10070249096191913e-11
++grid 49 53 2 -1.360688164140784622982e-10
++grid 50 53 2 -2.732428009617463470275e-10
++grid 51 53 2 -4.036955618113567272661e-10
++grid 52 53 2 -4.220245240766186974463e-10
++grid 53 53 2 -2.922119701421880608807e-10
++grid 0 0 3 6.633306810416246565035e-11
++grid 1 0 3 1.515597863857770662975e-10
++grid 2 0 3 9.98902093740578211e-11
++grid 3 0 3 4.49394504334631164e-12
++grid 4 0 3 -4.61074824182136935e-11
++grid 49 0 3 -1.015650479860312092916e-10
++grid 50 0 3 -2.017822246252849192049e-10
++grid 51 0 3 -2.89170916724118387e-10
++grid 52 0 3 -2.745571585566263848871e-10
++grid 53 0 3 -1.23761062660597708e-10
++grid 0 1 3 1.515598980568911016771e-10
++grid 1 1 3 2.56580704727210459e-10
++grid 2 1 3 2.226931982367283185264e-10
++grid 3 1 3 1.17937560571675296e-10
++grid 4 1 3 3.29861513193146272e-11
++grid 49 1 3 -7.081056703066103584927e-11
++grid 50 1 3 -1.434895032303534291962e-10
++grid 51 1 3 -2.05953866025992050e-10
++grid 52 1 3 -1.83737700874500404e-10
++grid 53 1 3 -3.97328777325143746e-11
++grid 0 2 3 9.989036522259895667936e-11
++grid 1 2 3 2.226932606045982814120e-10
++grid 2 2 3 2.345193608087827461757e-10
++grid 3 2 3 1.62164844767850402e-10
++grid 4 2 3 7.857938069308975532409e-11
++grid 49 2 3 -4.733883398375594388890e-11
++grid 50 2 3 -1.028357540501637173719e-10
++grid 51 2 3 -1.602485940206604305382e-10
++grid 52 2 3 -1.621712872921646065701e-10
++grid 53 2 3 -6.34352267773239295e-11
++grid 0 3 3 4.494084691478079638497e-12
++grid 1 3 3 1.179376350456800091347e-10
++grid 2 3 3 1.621648702364698366081e-10
++grid 3 3 3 1.330986308005216496220e-10
++grid 50 3 3 -7.500997858438735552636e-11
++grid 51 3 3 -1.298241897630108666651e-10
++grid 52 3 3 -1.564267820899028356943e-10
++grid 53 3 3 -1.099033869229868872733e-10
++grid 0 4 3 -4.610738802134630119318e-11
++grid 1 4 3 3.298620832991112164757e-11
++grid 2 4 3 7.857940667140529519839e-11
++grid 51 4 3 -9.16591864333854155e-11
++grid 52 4 3 -1.230892782233503669264e-10
++grid 53 4 3 -1.10387395953216179e-10
++grid 0 49 3 -1.015651455321483715641e-10
++grid 1 49 3 -7.081066901322477365256e-11
++grid 2 49 3 -4.733891907269218413381e-11
++grid 51 49 3 -9.59464840497435159e-11
++grid 52 49 3 -1.241905430916927089331e-10
++grid 53 49 3 -1.254105634723168259372e-10
++grid 0 50 3 -2.017824027094524975171e-10
++grid 1 50 3 -1.434896956611268174735e-10
++grid 2 50 3 -1.028359188199766703060e-10
++grid 3 50 3 -7.501009181589239103476e-11
++grid 50 50 3 -1.222441721823910895718e-10
++grid 51 50 3 -2.01072158969192326e-10
++grid 52 50 3 -2.553204376642833823973e-10
++grid 53 50 3 -2.524302534830140095890e-10
++grid 0 51 3 -2.891711596172574744353e-10
++grid 1 51 3 -2.059541431644438588250e-10
++grid 2 51 3 -1.60248840395045452e-10
++grid 3 51 3 -1.29824364596617287e-10
++grid 4 51 3 -9.16592863266906513e-11
++grid 49 51 3 -9.594646648474858726092e-11
++grid 50 51 3 -2.010721380321317953380e-10
++grid 51 51 3 -3.234953548878827068081e-10
++grid 52 51 3 -3.979358302155622929818e-10
++grid 53 51 3 -3.77155107433694846e-10
++grid 0 52 3 -2.745573948170251234531e-10
++grid 1 52 3 -1.83738000298655795e-10
++grid 2 52 3 -1.621715698921515025037e-10
++grid 3 52 3 -1.564269918467017884904e-10
++grid 4 52 3 -1.230894029236582696527e-10
++grid 49 52 3 -1.241905008509023858524e-10
++grid 50 52 3 -2.553203716164628052399e-10
++grid 51 52 3 -3.979357681293567895489e-10
++grid 52 52 3 -4.643439303254342074931e-10
++grid 53 52 3 -4.03695749167713720e-10
++grid 0 53 3 -1.237612024792382323249e-10
++grid 1 53 3 -3.97331104409859467e-11
++grid 2 53 3 -6.34354722933021148e-11
++grid 3 53 3 -1.099035820282059699568e-10
++grid 4 53 3 -1.10387518253943680e-10
++grid 49 53 3 -1.254104900941313910130e-10
++grid 50 53 3 -2.524301263423716155865e-10
++grid 51 53 3 -3.77154950926457291e-10
++grid 52 53 3 -4.036956328916664479174e-10
++grid 53 53 3 -2.89721619273336915e-10
++grid 0 0 4 7.169012110379335548080e-11
++grid 1 0 4 1.481027992850546119437e-10
++grid 2 0 4 1.220742027628442175764e-10
++grid 3 0 4 5.157144921753292579735e-11
++grid 4 0 4 1.66084566574046658e-12
++grid 49 0 4 -7.201115353741410508469e-11
++grid 50 0 4 -1.419404715228535468813e-10
++grid 51 0 4 -2.01782253635933923e-10
++grid 52 0 4 -1.88212911355250158e-10
++grid 53 0 4 -7.513188883045148595592e-11
++grid 0 1 4 1.481028890892936477664e-10
++grid 1 1 4 2.270289670891230709778e-10
++grid 2 1 4 1.99477983722709121e-10
++grid 3 1 4 1.15678597922074920e-10
++grid 4 1 4 4.37162156980336124e-11
++grid 49 1 4 -5.33743825932572070e-11
++grid 50 1 4 -1.045256752971456657520e-10
++grid 51 1 4 -1.434895232167634319640e-10
++grid 52 1 4 -1.160840003858482164002e-10
++grid 53 1 4 7.39032388916669682e-13
++grid 0 2 4 1.220743265569995148441e-10
++grid 1 2 4 1.994780344715100176885e-10
++grid 2 2 4 1.916806905620023296092e-10
++grid 3 2 4 1.271589776542107367780e-10
++grid 50 2 4 -7.249712199006337769569e-11
++grid 51 2 4 -1.02835764772064497e-10
++grid 52 2 4 -8.614523330761599967721e-11
++grid 53 2 4 1.14126993738979818e-12
++grid 0 3 4 5.157155562230607784674e-11
++grid 1 3 4 1.156786559086462841007e-10
++grid 2 3 4 1.271589973355325930972e-10
++grid 3 3 4 9.41474464849630733e-11
++grid 50 3 4 -4.84262272864122185e-11
++grid 51 3 4 -7.50099830715036937e-11
++grid 52 3 4 -7.56724327324624520e-11
++grid 53 3 4 -2.85089676369336584e-11
++grid 0 4 4 1.660913220589030587551e-12
++grid 1 4 4 4.37162571455552982e-11
++grid 52 4 4 -5.85506297288175822e-11
++grid 53 4 4 -4.074697989398658401140e-11
++grid 0 49 4 -7.201121517441850478649e-11
++grid 1 49 4 -5.33744467848328684e-11
++grid 52 49 4 -7.75165241282441217e-11
++grid 53 49 4 -8.287691698928678293344e-11
++grid 0 50 4 -1.419405889421073872451e-10
++grid 1 50 4 -1.045258018726797461048e-10
++grid 2 50 4 -7.249722900009241631656e-11
++grid 3 50 4 -4.84262992076814872e-11
++grid 50 50 4 -7.24055344619100414e-11
++grid 51 50 4 -1.222441832251146191309e-10
++grid 52 50 4 -1.611118784054590545893e-10
++grid 53 50 4 -1.675613757202332289492e-10
++grid 0 51 4 -2.017824215584149702632e-10
++grid 1 51 4 -1.434897148520007516538e-10
++grid 2 51 4 -1.028359328184672417908e-10
++grid 3 51 4 -7.501009918309129128581e-11
++grid 50 51 4 -1.222441699801311985566e-10
++grid 51 51 4 -2.01072158245017103e-10
++grid 52 51 4 -2.553204422098846081630e-10
++grid 53 51 4 -2.524302660560715875513e-10
++grid 0 52 4 -1.882130830621645792136e-10
++grid 1 52 4 -1.160842189274252415476e-10
++grid 2 52 4 -8.61454366723944241e-11
++grid 3 52 4 -7.56725789605707733e-11
++grid 4 52 4 -5.85507128637540331e-11
++grid 49 52 4 -7.75164977847516446e-11
++grid 50 52 4 -1.611118357947339418847e-10
++grid 51 52 4 -2.55320400710268328e-10
++grid 52 52 4 -3.05152689475367743e-10
++grid 53 52 4 -2.73242974434233687e-10
++grid 0 53 4 -7.513199540616793516384e-11
++grid 1 53 4 7.38853244724485790e-13
++grid 2 53 4 1.14108351656698800e-12
++grid 3 53 4 -2.85091103933284787e-11
++grid 4 53 4 -4.07470646830963801e-11
++grid 49 53 4 -8.287687078434212259354e-11
++grid 50 53 4 -1.675612924862873170934e-10
++grid 51 53 4 -2.524301591906577599413e-10
++grid 52 53 4 -2.73242891564678593e-10
++grid 53 53 4 -1.96723017225126868e-10
++grid 0 0 5 5.100925174839129806484e-11
++grid 1 0 5 9.651451629461316486920e-11
++grid 2 0 5 8.578385300514279629620e-11
++grid 3 0 5 4.654229867805798145674e-11
++grid 50 0 5 -7.201116147246450839061e-11
++grid 51 0 5 -1.015650761048287853795e-10
++grid 52 0 5 -9.245548223314664521031e-11
++grid 53 0 5 -3.045657575621864674029e-11
++grid 0 1 5 9.651456724463344889676e-11
++grid 1 1 5 1.396066199922732383720e-10
++grid 2 1 5 1.235659792209417817221e-10
++grid 3 1 5 7.52079590211910578e-11
++grid 50 1 5 -5.33743884039140238e-11
++grid 51 1 5 -7.08105871870412353e-11
++grid 52 1 5 -5.16800645233160675e-11
++grid 53 1 5 1.49633632133871771e-11
++grid 0 2 5 8.578392312474537261230e-11
++grid 1 2 5 1.235660084337377010430e-10
++grid 2 2 5 1.138637280304432854632e-10
++grid 51 2 5 -4.73388453295249555e-11
++grid 52 2 5 -3.18371358504505317e-11
++grid 53 2 5 2.01659719123492098e-11
++grid 0 3 5 4.654235798186816791753e-11
++grid 1 3 5 7.52079918634595020e-11
++grid 52 3 5 -2.55667414314609242e-11
++grid 53 3 5 4.335038844083968127455e-12
++grid 0 50 5 -7.201122046741440447681e-11
++grid 1 50 5 -5.33744520418727972e-11
++grid 52 50 5 -7.75165260682975296e-11
++grid 53 50 5 -8.287692087364555266500e-11
++grid 0 51 5 -1.015651630813715250062e-10
++grid 1 51 5 -7.081068670645565149373e-11
++grid 2 51 5 -4.733893213638907961154e-11
++grid 51 51 5 -9.594648454557852932066e-11
++grid 52 51 5 -1.241905484113218339443e-10
++grid 53 51 5 -1.254105757440499550874e-10
++grid 0 52 5 -9.245557390551855226236e-11
++grid 1 52 5 -5.168018180784456516705e-11
++grid 2 52 5 -3.183724449983959716857e-11
++grid 3 52 5 -2.55668184237229331e-11
++grid 50 52 5 -7.75165050277110800e-11
++grid 51 52 5 -1.241905274290210118508e-10
++grid 52 52 5 -1.503823778758867364349e-10
++grid 53 52 5 -1.360689265813318477915e-10
++grid 0 53 5 -3.045663425061314568650e-11
++grid 1 53 5 1.496326407070960210385e-11
++grid 2 53 5 2.016586907681546176994e-11
++grid 3 53 5 4.334961312015666656291e-12
++grid 50 53 5 -8.287687932079568952099e-11
++grid 51 53 5 -1.254105209144354487319e-10
++grid 52 53 5 -1.36068882919541185e-10
++grid 53 53 5 -9.637049201699420475407e-11
++grid 0 0 6 2.565658625375126134193e-11
++grid 1 0 6 4.51297621920487088e-11
++grid 52 0 6 -3.36802481020208003e-11
++grid 53 0 6 -8.041341132479325080668e-12
++grid 0 1 6 4.51297835138238145e-11
++grid 1 1 6 6.26611538130810411e-11
++grid 52 1 6 -1.66768162778310409e-11
++grid 53 1 6 1.14797492867472881e-11
++grid 0 52 6 -3.36802849526796112e-11
++grid 1 52 6 -1.66768636486664635e-11
++grid 52 52 6 -5.64034015199986966e-11
++grid 53 52 6 -5.10070758300153265e-11
++grid 0 53 6 -8.041365067793432139235e-12
++grid 1 53 6 1.14797084504657286e-11
++grid 52 53 6 -5.10070584438420863e-11
++grid 53 53 6 -3.501044772946929847434e-11
++grid 0 0 49 -5.100924844548276433624e-11
++grid 1 0 49 2.84215184133787753e-11
++grid 52 0 49 -8.28769700804693041e-11
++grid 53 0 49 -9.447945279336104887832e-11
++grid 0 1 49 2.84215700482619260e-11
++grid 1 1 49 9.23685230584890303e-11
++grid 52 1 49 -1.83470133035377655e-11
++grid 53 1 49 -1.45994515780726311e-11
++grid 0 52 49 -8.28770319950956799e-11
++grid 1 52 49 -1.83471044257926892e-11
++grid 52 52 49 -1.10894516667993310e-10
++grid 53 52 49 -1.20188123043679928e-10
++grid 0 53 49 -9.447949762742929667432e-11
++grid 1 53 49 -1.45995391224013843e-11
++grid 52 53 49 -1.20188097260621638e-10
++grid 53 53 49 -1.363322774835436251482e-10
++grid 0 0 50 -7.169011530126973394369e-11
++grid 1 0 50 7.066292176695366096077e-11
++grid 2 0 50 1.818294352722097566611e-10
++grid 3 0 50 1.963181995304419766411e-10
++grid 50 0 50 1.660906933198345257514e-12
++grid 51 0 50 -4.610738833006321144080e-11
++grid 52 0 50 -1.15690717281768268e-10
++grid 53 0 50 -1.43633821151816259e-10
++grid 0 1 50 7.066301307514478890154e-11
++grid 1 1 50 1.877349977258822813960e-10
++grid 2 1 50 2.632574044589523269683e-10
++grid 3 1 50 2.44696924615680353e-10
++grid 50 1 50 4.37162714287438072e-11
++grid 51 1 50 3.29862434849788656e-11
++grid 52 1 50 3.13840506509364514e-12
++grid 53 1 50 2.59808134353355943e-13
++grid 0 2 50 1.818295837132639147275e-10
++grid 1 2 50 2.632574762786987012142e-10
++grid 2 2 50 2.949646321065740213964e-10
++grid 51 2 50 7.857945713266771632552e-11
++grid 52 2 50 8.81830381116523822e-11
++grid 53 2 50 1.146577085836409235045e-10
++grid 0 3 50 1.963183462903158012873e-10
++grid 1 3 50 2.44697018126486220e-10
++grid 52 3 50 1.03417301593123192e-10
++grid 53 3 50 1.414546412384959685415e-10
++grid 0 50 50 1.660846933815800948872e-12
++grid 1 50 50 4.37161959291751997e-11
++grid 52 50 50 -5.85506843469980678e-11
++grid 53 50 50 -4.074704423168014627551e-11
++grid 0 51 50 -4.610748105883298470527e-11
++grid 1 51 50 3.298611851508803200630e-11
++grid 2 51 50 7.857932811108689388006e-11
++grid 51 51 50 -9.16592452825549133e-11
++grid 52 51 50 -1.230893571093240626907e-10
++grid 53 51 50 -1.103874859960253478004e-10
++grid 0 52 50 -1.156908236409672447359e-10
++grid 1 52 50 3.138243975611157263441e-12
++grid 2 52 50 8.818286073029193537814e-11
++grid 3 52 50 1.03417153408498500e-10
++grid 50 52 50 -5.85506675388119040e-11
++grid 51 52 50 -1.230893398072074816934e-10
++grid 52 52 50 -1.855678549605984612142e-10
++grid 53 52 50 -1.923455326189872844282e-10
++grid 0 53 50 -1.436338977295911815815e-10
++grid 1 53 50 2.596544600206017036505e-13
++grid 2 53 50 1.146575192824471570613e-10
++grid 3 53 50 1.414544733382373356720e-10
++grid 50 53 50 -4.074700734081536225662e-11
++grid 51 53 50 -1.103874354155872676606e-10
++grid 52 53 50 -1.923454890109522206596e-10
++grid 53 53 50 -2.200382784320901988474e-10
++grid 0 0 51 -6.633306094559012226314e-11
++grid 1 0 51 1.164099088935860779594e-10
++grid 2 0 51 2.640567665060128743324e-10
++grid 3 0 51 2.801829131219308459828e-10
++grid 4 0 51 1.963181705882998380908e-10
++grid 49 0 51 4.654235449060396541631e-11
++grid 50 0 51 5.157154337419029935334e-11
++grid 51 0 51 4.49406937668651030e-12
++grid 52 0 51 -8.93898038202023848e-11
++grid 53 0 51 -1.442086182938378979666e-10
++grid 0 1 51 1.164100230386007666921e-10
++grid 1 1 51 2.74389344820839864e-10
++grid 2 1 51 3.86488007898949356e-10
++grid 3 1 51 3.637647880987417297469e-10
++grid 4 1 51 2.44696892270451388e-10
++grid 49 1 51 7.52080045108182425e-11
++grid 50 1 51 1.156786777289202414672e-10
++grid 51 1 51 1.179376751932483297217e-10
++grid 52 1 51 7.12571092524856760e-11
++grid 53 1 51 4.19234211797545346e-11
++grid 0 2 51 2.640569628970537557186e-10
++grid 1 2 51 3.864881049271149055796e-10
++grid 2 2 51 4.464680107864884305177e-10
++grid 3 2 51 3.845472029946494343073e-10
++grid 50 2 51 1.271590363967160183573e-10
++grid 51 2 51 1.621649382478615487643e-10
++grid 52 2 51 1.666405321366894274348e-10
++grid 53 2 51 1.82173649711393017e-10
++grid 0 3 51 2.801831191515033568071e-10
++grid 1 3 51 3.637649210077354149171e-10
++grid 2 3 51 3.845472560715604791506e-10
++grid 3 3 51 3.13672332742225121e-10
++grid 50 3 51 9.41474837726613908e-11
++grid 51 3 51 1.330986959832496778558e-10
++grid 52 3 51 1.62161478696747671e-10
++grid 53 3 51 2.032760903653069722314e-10
++grid 0 4 51 1.963183245984032273136e-10
++grid 1 4 51 2.44697002156481796e-10
++grid 52 4 51 1.03417287002010224e-10
++grid 53 4 51 1.414546203621258343962e-10
++grid 0 49 51 4.654230872522138298942e-11
++grid 1 49 51 7.52079486636879470e-11
++grid 52 49 51 -2.55667861319039957e-11
++grid 53 49 51 4.334988352368453309487e-12
++grid 0 50 51 5.157145974186934480590e-11
++grid 1 50 51 1.156785693146927628286e-10
++grid 2 50 51 1.271589251908449880691e-10
++grid 3 50 51 9.41473939239649642e-11
++grid 50 50 51 -4.84262676951768602e-11
++grid 51 50 51 -7.50100500014694325e-11
++grid 52 50 51 -7.567252166394791514230e-11
++grid 53 50 51 -2.85090659830553578e-11
++grid 0 51 51 4.493950172171713128088e-12
++grid 1 51 51 1.179375077148312072871e-10
++grid 2 51 51 1.621647560666975804429e-10
++grid 3 51 51 1.330985420266710522704e-10
++grid 50 51 51 -7.501004292842874058530e-11
++grid 51 51 51 -1.298242923051566666173e-10
++grid 52 51 51 -1.564269123447268456541e-10
++grid 53 51 51 -1.099035255147226768681e-10
++grid 0 52 51 -8.938993258798130566389e-11
++grid 1 52 51 7.12569043331818667e-11
++grid 2 52 51 1.666402922776866445472e-10
++grid 3 52 51 1.621612657216101477193e-10
++grid 4 52 51 1.03417142099235341e-10
++grid 49 52 51 -2.55667704435013787e-11
++grid 50 52 51 -7.567249805957762199939e-11
++grid 51 52 51 -1.56426890061789355e-10
++grid 52 52 51 -2.255814020165358117805e-10
++grid 53 52 51 -2.117429401049470422250e-10
++grid 0 53 51 -1.442087087678716231013e-10
++grid 1 53 51 4.19232303674976240e-11
++grid 2 53 51 1.821733994573973329443e-10
++grid 3 53 51 2.032758539001142113747e-10
++grid 4 53 51 1.414544529712424119480e-10
++grid 49 53 51 4.335018431300047197506e-12
++grid 50 53 51 -2.850901507368088725432e-11
++grid 51 53 51 -1.09903461592504630e-10
++grid 52 53 51 -2.11742888411473419e-10
++grid 53 53 51 -2.456290733117661149783e-10
++grid 0 0 52 -3.444211425584046075560e-11
++grid 1 0 52 1.201666034132573602656e-10
++grid 2 0 52 2.52893691533577439e-10
++grid 3 0 52 2.64056709284993290e-10
++grid 4 0 52 1.81829357758594148e-10
++grid 49 0 52 8.578393410823430463603e-11
++grid 50 0 52 1.220743268537628380597e-10
++grid 51 0 52 9.98903468184260267e-11
++grid 52 0 52 6.13369757658430797e-12
++grid 53 0 52 -7.567618631265973064369e-11
++grid 0 1 52 1.201666954418037006565e-10
++grid 1 1 52 2.730203259351812469583e-10
++grid 2 1 52 4.000938566132514542687e-10
++grid 3 1 52 3.86487938684866579e-10
++grid 4 1 52 2.632573155884760480779e-10
++grid 49 1 52 1.235660410060587379140e-10
++grid 50 1 52 1.994780787716574138885e-10
++grid 51 1 52 2.22693309133140251e-10
++grid 52 1 52 1.596022089972759122640e-10
++grid 53 1 52 8.401650537934717741105e-11
++grid 0 2 52 2.528938706142074185580e-10
++grid 1 2 52 4.000939480368681532917e-10
++grid 2 2 52 4.962375292359440144834e-10
++grid 3 2 52 4.46467945784730589e-10
++grid 4 2 52 2.949645522173464356319e-10
++grid 49 2 52 1.138637676081664296981e-10
++grid 50 2 52 1.916807544043038207404e-10
++grid 51 2 52 2.34519444800081863e-10
++grid 52 2 52 2.135322615691104635913e-10
++grid 53 2 52 1.87435808924419323e-10
++grid 0 3 52 2.640569197800677675990e-10
++grid 1 3 52 3.864880763658919982000e-10
++grid 2 3 52 4.464680028216792740970e-10
++grid 3 3 52 3.845472085726814591751e-10
++grid 50 3 52 1.271590356228318158938e-10
++grid 51 3 52 1.621649285061007257105e-10
++grid 52 3 52 1.666405062742642178246e-10
++grid 53 3 52 1.82173608620335924e-10
++grid 0 4 52 1.818295304970945063697e-10
++grid 1 4 52 2.632574392533441788263e-10
++grid 2 4 52 2.949646180314036520316e-10
++grid 51 4 52 7.857944142243971269229e-11
++grid 52 4 52 8.818300359487118438106e-11
++grid 53 4 52 1.146576572474422844445e-10
++grid 0 49 52 8.578387509618648189077e-11
++grid 1 49 52 1.235659686132076433380e-10
++grid 2 49 52 1.138636956427529033468e-10
++grid 51 49 52 -4.733888775319875343298e-11
++grid 52 49 52 -3.183718946363964734713e-11
++grid 53 49 52 2.01659172321876286e-11
++grid 0 50 52 1.220742324480689892169e-10
++grid 1 50 52 1.994779533419564587158e-10
++grid 2 50 52 1.916806202398491352965e-10
++grid 3 50 52 1.271589221775045211484e-10
++grid 50 50 52 -7.249717761302070909380e-11
++grid 51 50 52 -1.028358524139595134047e-10
++grid 52 50 52 -8.614534120731387285308e-11
++grid 53 50 52 1.14116250039943371e-12
++grid 0 51 52 9.989023296252103035615e-11
++grid 1 51 52 2.226931399395622411934e-10
++grid 2 51 52 2.345192463550137431221e-10
++grid 3 51 52 1.62164748180795406e-10
++grid 4 51 52 7.857931549231937989156e-11
++grid 49 51 52 -4.733887888099668592392e-11
++grid 50 51 52 -1.028358432320738587800e-10
++grid 51 51 52 -1.60248730055085853e-10
++grid 52 51 52 -1.62171447831014397e-10
++grid 53 51 52 -6.34353797057865368e-11
++grid 0 52 52 6.133593762888121050447e-12
++grid 1 52 52 1.596020277513077137380e-10
++grid 2 52 52 2.135320244061621115198e-10
++grid 3 52 52 1.66640273554482043e-10
++grid 4 52 52 8.818283192464464038873e-11
++grid 49 52 52 -3.183716812465108757063e-11
++grid 50 52 52 -8.614531289902857962542e-11
++grid 51 52 52 -1.62171425068779844e-10
++grid 52 52 52 -2.057007188109230614511e-10
++grid 53 52 52 -1.48636809101053892e-10
++grid 0 53 52 -7.567625199461895617906e-11
++grid 1 53 52 8.401635054572240294527e-11
++grid 2 53 52 1.87435577219435120e-10
++grid 3 53 52 1.821733626421880451755e-10
++grid 4 53 52 1.146574661747667770392e-10
++grid 49 53 52 2.016595662324823937232e-11
++grid 50 53 52 1.141220522293007580497e-12
++grid 51 53 52 -6.34353188093309609e-11
++grid 52 53 52 -1.48636768136453044e-10
++grid 53 53 52 -1.719019847891240266486e-10
++grid 0 0 53 -6.028092573476456790056e-12
++grid 1 0 53 6.047072017918050492260e-11
++grid 2 0 53 1.201665513403593245802e-10
++grid 3 0 53 1.164097968922455800478e-10
++grid 4 0 53 7.066279672208709912024e-11
++grid 5 0 53 2.84214280762298416e-11
++grid 48 0 53 4.51298123401702380e-11
++grid 49 0 53 9.651461735760508830808e-11
++grid 50 0 53 1.481029446632502472429e-10
++grid 51 0 53 1.515599274444632016965e-10
++grid 52 0 53 8.426439856645844764772e-11
++grid 53 0 53 3.00621909956731060e-12
++grid 0 1 53 6.047075789961636945426e-11
++grid 1 1 53 1.662400070941290663564e-10
++grid 2 1 53 2.730202517934625858645e-10
++grid 3 1 53 2.743892036637247675524e-10
++grid 4 1 53 1.877348513521702552453e-10
++grid 5 1 53 9.23684223305986101e-11
++grid 48 1 53 6.26611910423332580e-11
++grid 49 1 53 1.396066927173439517894e-10
++grid 50 1 53 2.270290676347745775337e-10
++grid 51 1 53 2.565807983208520531917e-10
++grid 52 1 53 1.834170306044398240721e-10
++grid 53 1 53 7.461150065769854417938e-11
++grid 0 2 53 1.201666567716290162393e-10
++grid 1 2 53 2.73020308093053839e-10
++grid 2 2 53 4.000938688340585627723e-10
++grid 3 2 53 3.864879673335052099702e-10
++grid 4 2 53 2.632573419207102997607e-10
++grid 49 2 53 1.235660515161501244974e-10
++grid 50 2 53 1.994780937921956515353e-10
++grid 51 2 53 2.226933191747958184877e-10
++grid 52 2 53 1.596021994801494520833e-10
++grid 53 2 53 8.401647231884081587056e-11
++grid 0 3 53 1.164099542838693104468e-10
++grid 1 3 53 2.743893068798201850334e-10
++grid 2 3 53 3.86488012456023215e-10
++grid 3 3 53 3.637648172419564050120e-10
++grid 4 3 53 2.44696921526276467e-10
++grid 49 3 53 7.52080135166901766e-11
++grid 50 3 53 1.156786874895601436834e-10
++grid 51 3 53 1.179376722681876797000e-10
++grid 52 3 53 7.12570763452357840e-11
++grid 53 3 53 4.19233570105621803e-11
++grid 0 4 53 7.066294721869332533766e-11
++grid 1 4 53 1.877349579719826560079e-10
++grid 2 4 53 2.632573998795947909825e-10
++grid 3 4 53 2.44696941390292613e-10
++grid 50 4 53 4.37162727240191559e-11
++grid 51 4 53 3.29862309191050863e-11
++grid 52 4 53 3.13836620819987727e-12
++grid 53 4 53 2.59744383299917456e-13
++grid 0 5 53 2.84215279421915851e-11
++grid 1 5 53 9.23684961766741056e-11
++grid 52 5 53 -1.83470407385871170e-11
++grid 53 5 53 -1.45994930592867371e-11
++grid 0 48 53 4.51297754236451482e-11
++grid 1 48 53 6.26611493484929152e-11
++grid 52 48 53 -1.66768329381591258e-11
++grid 53 48 53 1.14797357676407152e-11
++grid 0 49 53 9.651454406012443457640e-11
++grid 1 49 53 1.396066052089949056311e-10
++grid 2 49 53 1.235659655012250094910e-10
++grid 3 49 53 7.52079451627801627e-11
++grid 50 49 53 -5.33744159351972770e-11
++grid 51 49 53 -7.081062824786133558836e-11
++grid 52 49 53 -5.16801100227233381e-11
++grid 53 49 53 1.496332618165680467249e-11
++grid 0 50 53 1.481028408419418273353e-10
++grid 1 50 53 2.270289325020944643931e-10
++grid 2 50 53 1.994779481825075506031e-10
++grid 3 50 53 1.15678561791329879e-10
++grid 4 50 53 4.37161875909120978e-11
++grid 49 50 53 -5.33744124841189756e-11
++grid 50 50 53 -1.045257337264082346844e-10
++grid 51 50 53 -1.43489609225401793e-10
++grid 52 50 53 -1.160840941967714425680e-10
++grid 53 50 53 7.38957007489641828e-13
++grid 0 51 53 1.515598276361460175096e-10
++grid 1 51 53 2.565806479045645216159e-10
++grid 2 51 53 2.226931323099285559850e-10
++grid 3 51 53 1.179374915299392705451e-10
++grid 4 51 53 3.298609778170007339686e-11
++grid 49 51 53 -7.081061561696765108787e-11
++grid 50 51 53 -1.434895968005603762687e-10
++grid 51 51 53 -2.059540009186642089062e-10
++grid 52 51 53 -1.837378437328085125827e-10
++grid 53 51 53 -3.97329884136764631e-11
++grid 0 52 53 8.426433798365908420386e-11
++grid 1 52 53 1.834169107868351995185e-10
++grid 2 52 53 1.596020142988676023306e-10
++grid 3 52 53 7.125686905747606659318e-11
++grid 4 52 53 3.13819825036482451e-12
++grid 5 52 53 -1.83471410010287613e-11
++grid 48 52 53 -1.66768169927990134e-11
++grid 49 52 53 -5.168008097065944910906e-11
++grid 50 52 53 -1.160840585860338551093e-10
++grid 51 52 53 -1.837378190331830657389e-10
++grid 52 52 53 -1.874356975524885798662e-10
++grid 53 52 53 -8.01781019082758072e-11
++grid 0 53 53 3.006197077979126298770e-12
++grid 1 53 53 7.461142784810280638325e-11
++grid 2 53 53 8.40163224347837665e-11
++grid 3 53 53 4.19231608415073913e-11
++grid 4 53 53 2.59570136670991605e-13
++grid 5 53 53 -1.45996033663969222e-11
++grid 48 53 53 1.14797626418557726e-11
++grid 49 53 53 1.496337722897113217369e-11
++grid 50 53 53 7.390245133532004462634e-13
++grid 51 53 53 -3.973293095034830943281e-11
++grid 52 53 53 -8.017807567513686236216e-11
++grid 53 53 53 -6.923716620517196994477e-11
++hab 0 4 0.000000000000000000000e+00
++hab 0 5 0.000000000000000000000e+00
++hab 0 6 0.000000000000000000000e+00
++hab 0 7 0.000000000000000000000e+00
++hab 1 4 0.000000000000000000000e+00
++hab 1 5 0.000000000000000000000e+00
++hab 1 6 0.000000000000000000000e+00
++hab 1 7 0.000000000000000000000e+00
++hab 2 4 0.000000000000000000000e+00
++hab 2 5 0.000000000000000000000e+00
++hab 2 6 0.000000000000000000000e+00
++hab 2 7 0.000000000000000000000e+00
++hab 3 4 0.000000000000000000000e+00
++hab 3 5 0.000000000000000000000e+00
++hab 3 6 0.000000000000000000000e+00
++hab 3 7 0.000000000000000000000e+00
++hab 4 4 -1.28544155243133305e-10
++hab 4 5 -8.46426836513119108e-10
++hab 4 6 -8.06001530624827523e-10
++hab 4 7 -8.06001193450139869e-10
++hab 5 4 -1.21641510601173581e-10
++hab 5 5 -8.06001530624827523e-10
++hab 5 6 -8.06000962364251291e-10
++hab 5 7 8.45751066050154089e-11
++hab 6 4 -1.21641402540108823e-10
++hab 6 5 -8.06001193450139869e-10
++hab 6 6 8.45751066050154089e-11
++hab 6 7 -8.06000887671606664e-10
++hab 7 4 -1.28544292324914295e-10
++hab 7 5 -8.06000962364251291e-10
++hab 7 6 -8.46428470790624865e-10
++hab 7 7 -8.06001318823556327e-10
++hab 8 4 -1.21641582552210631e-10
++hab 8 5 8.45751066050154089e-11
++hab 8 6 -8.06001318823556327e-10
++hab 8 7 -8.06001688025704431e-10
++hab 9 4 -1.28544212430462469e-10
++hab 9 5 -8.06000887671606664e-10
++hab 9 6 -8.06001688025704431e-10
++hab 9 7 -8.46428053527743582e-10
++force_a 1.57807476142484109e-18 1.57807605681646050e-18 1.57807550704710991e-18
++force_b -3.60449513105914300e-19 -3.60450436909165672e-19 -3.60449952052572416e-19
++virial 0 4.18821438640901591e-18 -5.80272992198243449e-19 -5.80272702463931835e-19
++virial 1 -5.80273025851606259e-19 4.18821407758390293e-18 -5.80273450161173301e-19
++virial 2 -5.80272724070412562e-19 -5.80273431193607563e-19 4.18821405345966284e-18
++#THE_END
+diff --git a/src/grid/sample_tasks/ortho_negative_xyz.task b/src/grid/sample_tasks/ortho_negative_xyz.task
+new file mode 100644
+index 000000000..e31e4df6b
+--- /dev/null
++++ b/src/grid/sample_tasks/ortho_negative_xyz.task
+@@ -0,0 +1,200 @@
++#Grid task v10
++orthorhombic 1
++border_mask 0
++func 100
++la_max 2
++la_min 2
++lb_max 0
++lb_min 0
++zeta 1.525109999999999921272e+01
++zetb 0.000000000000000000000e+00
++rscale 1.000000000000000000000e+00
++dh 0 -4.535342718925542970787e-01 0.000000000000000000000e+00 0.000000000000000000000e+00
++dh 1 0.000000000000000000000e+00 -4.535342718925542970787e-01 0.000000000000000000000e+00
++dh 2 0.000000000000000000000e+00 0.000000000000000000000e+00 -4.535342718925542970787e-01
++dh_inv 0 -2.204905035791667078371e+00 0.000000000000000000000e+00 0.000000000000000000000e+00
++dh_inv 1 0.000000000000000000000e+00 -2.204905035791667078371e+00 0.000000000000000000000e+00
++dh_inv 2 0.000000000000000000000e+00 0.000000000000000000000e+00 -2.204905035791667078371e+00
++ra -5.669178381743879668875e+00 -5.669178381743879668875e+00 -4.417476943174936998560e+00
++rab 0.000000000000000000000e+00 0.000000000000000000000e+00 0.000000000000000000000e+00
++npts_global 25 25 25
++npts_local 25 25 25
++shift_local 0 0 0
++border_width 0 0 0
++radius 7.812500000000000000000e-01
++o1 0
++o2 0
++n1 20
++n2 1
++pab 0 0 0.000000000000000000000e+00
++pab 0 1 0.000000000000000000000e+00
++pab 0 2 0.000000000000000000000e+00
++pab 0 3 0.000000000000000000000e+00
++pab 0 4 1.208881327803055137338e+04
++pab 0 5 -3.826983318258971587073e-13
++pab 0 6 1.147308203661070091436e-03
++pab 0 7 -1.208881327803055137338e+04
++pab 0 8 -1.147308204463111467458e-03
++pab 0 9 6.796740893185044817413e-13
++pab 0 10 0.000000000000000000000e+00
++pab 0 11 0.000000000000000000000e+00
++pab 0 12 0.000000000000000000000e+00
++pab 0 13 0.000000000000000000000e+00
++pab 0 14 0.000000000000000000000e+00
++pab 0 15 0.000000000000000000000e+00
++pab 0 16 0.000000000000000000000e+00
++pab 0 17 0.000000000000000000000e+00
++pab 0 18 0.000000000000000000000e+00
++pab 0 19 0.000000000000000000000e+00
++ngrid_nonzero 135
++grid 12 11 7 -1.15178574545864009e-10
++grid 13 11 7 -1.15178558278539867e-10
++grid 11 12 7 1.15178574545864022e-10
++grid 12 12 7 1.05290059280285037e-23
++grid 13 12 7 -5.66795276204977896e-15
++grid 14 12 7 1.15178461656786479e-10
++grid 11 13 7 1.15178558278539892e-10
++grid 12 13 7 5.66795278670138485e-15
++grid 13 13 7 1.48799231835614350e-23
++grid 14 13 7 1.15178445389481259e-10
++grid 12 14 7 -1.15178461656786441e-10
++grid 13 14 7 -1.15178445389481207e-10
++grid 12 10 8 -1.55871195293767517e-09
++grid 13 10 8 -1.55871161177088784e-09
++grid 11 11 8 -2.03061520906420037e-23
++grid 12 11 8 -1.463045716223455275547e-04
++grid 13 11 8 -1.463045440162876798841e-04
++grid 14 11 8 -3.74544959642312470e-14
++grid 10 12 8 1.55871195293767517e-09
++grid 11 12 8 1.463045716223455546597e-04
++grid 12 12 8 3.57811947624993495e-18
++grid 13 12 8 -3.51557270403757830e-09
++grid 14 12 8 1.463044490538747467202e-04
++grid 15 12 8 1.55871001182946743e-09
++grid 10 13 8 1.55871161177088804e-09
++grid 11 13 8 1.463045440162877340942e-04
++grid 12 13 8 3.51557271450283001e-09
++grid 13 13 8 8.19995765742057194e-18
++grid 14 13 8 1.46304421447840941e-04
++grid 15 13 8 1.55870967066310672e-09
++grid 11 14 8 3.74544960438396249e-14
++grid 12 14 8 -1.463044490538747196152e-04
++grid 13 14 8 -1.463044214478409141278e-04
++grid 14 14 8 2.94648213144371423e-23
++grid 12 15 8 -1.55871001182946743e-09
++grid 13 15 8 -1.55870967066310672e-09
++grid 11 10 9 -4.68756747278452928e-09
++grid 12 10 9 -3.731172945570502909226e-06
++grid 13 10 9 -3.731172069882337875689e-06
++grid 14 10 9 -4.68756416724979575e-09
++grid 10 11 9 4.68756747278453011e-09
++grid 12 11 9 -3.502171455008284417509e-01
++grid 13 11 9 -3.502170627997633900463e-01
++grid 14 11 9 4.29778109777034690e-12
++grid 15 11 9 4.68756201443687144e-09
++grid 10 12 9 3.731172945570502485710e-06
++grid 11 12 9 3.502171455008283307286e-01
++grid 12 12 9 -1.86595746315337100e-15
++grid 13 12 9 4.03400464238098806e-07
++grid 14 12 9 3.502169019589100873446e-01
++grid 15 12 9 3.731168594128770349557e-06
++grid 10 13 9 3.731172069882337875689e-06
++grid 11 13 9 3.502170627997633345352e-01
++grid 12 13 9 -4.03400458625271509e-07
++grid 13 13 9 2.27197679028771185e-15
++grid 14 13 9 3.502168192579026007039e-01
++grid 15 13 9 3.731167718441626837754e-06
++grid 10 14 9 4.68756416724979658e-09
++grid 11 14 9 -4.297781098019926027121e-12
++grid 12 14 9 -3.502169019589100873446e-01
++grid 13 14 9 -3.502168192579026007039e-01
++grid 14 14 9 -2.46273952823323605e-20
++grid 15 14 9 4.68755870890598678e-09
++grid 11 15 9 -4.68756201443687061e-09
++grid 12 15 9 -3.731168594128770349557e-06
++grid 13 15 9 -3.731167718441627261270e-06
++grid 14 15 9 -4.68755870890598678e-09
++grid 11 10 10 -2.11456168619266018e-08
++grid 12 10 10 -1.683132101813947828126e-05
++grid 13 10 10 -1.683131680167633501834e-05
++grid 14 10 10 -2.11456004455164416e-08
++grid 10 11 10 2.11456168619266018e-08
++grid 11 11 10 4.336808689942017736030e-19
++grid 12 11 10 -1.579829505287089208565e+00
++grid 13 11 10 -1.579829057254481305961e+00
++grid 14 11 10 4.43216650118454914e-10
++grid 15 11 10 2.11455947478907873e-08
++grid 10 12 10 1.683132101813947828126e-05
++grid 11 12 10 1.579829505287089208565e+00
++grid 12 12 10 -9.13153532713320465e-15
++grid 13 12 10 4.16014235046442398e-05
++grid 14 12 10 1.579828631573753972006e+00
++grid 15 12 10 1.683130271995406267356e-05
++grid 10 13 10 1.683131680167633840647e-05
++grid 11 13 10 1.579829057254481528005e+00
++grid 12 13 10 -4.16014235150098021e-05
++grid 13 13 10 -1.86736435953469556e-15
++grid 14 13 10 1.57982818354140586e+00
++grid 15 13 10 1.683129850349552726987e-05
++grid 10 14 10 2.11456004455164416e-08
++grid 11 14 10 -4.432166495794975791256e-10
++grid 12 14 10 -1.579828631573753972006e+00
++grid 13 14 10 -1.579828183541405639545e+00
++grid 14 14 10 -1.75303785856885264e-19
++grid 15 14 10 2.11455783314979880e-08
++grid 11 15 10 -2.11455947478907774e-08
++grid 12 15 10 -1.683130271995406267356e-05
++grid 13 15 10 -1.683129850349552388174e-05
++grid 14 15 10 -2.11455783314979880e-08
++grid 12 10 11 -1.43081780651339676e-07
++grid 13 10 11 -1.43081742544272959e-07
++grid 11 11 11 4.54567969196911916e-21
++grid 12 11 11 -1.343001033150419999684e-02
++grid 13 11 11 -1.343000588551484381084e-02
++grid 14 11 11 7.37069245155381372e-12
++grid 10 12 11 1.43081780651339676e-07
++grid 11 12 11 1.343001033150420173157e-02
++grid 12 12 11 3.64485041795533148e-16
++grid 13 12 11 6.91831633286800872e-07
++grid 14 12 11 1.343000481602759504929e-02
++grid 15 12 11 1.43081636416015613e-07
++grid 10 13 11 1.43081742544272959e-07
++grid 11 13 11 1.343000588551484207611e-02
++grid 12 13 11 -6.91831632743848624e-07
++grid 13 13 11 8.63601704610257511e-17
++grid 14 13 11 1.34300003700404420e-02
++grid 15 13 11 1.43081598308988045e-07
++grid 11 14 11 -7.37069244458186215e-12
++grid 12 14 11 -1.343000481602759331456e-02
++grid 13 14 11 -1.343000037004044022737e-02
++grid 14 14 11 1.44047388714848590e-21
++grid 12 15 11 -1.43081636416015613e-07
++grid 13 15 11 -1.43081598308988045e-07
++grid 12 11 12 -2.15147241688273841e-07
++grid 13 11 12 -2.15147160254581773e-07
++grid 11 12 12 2.15147241688273974e-07
++grid 12 12 12 1.94349801973997151e-20
++grid 13 12 12 1.65006876315684925e-11
++grid 14 12 12 2.15147183959291246e-07
++grid 11 13 12 2.15147160254581879e-07
++grid 12 13 12 -1.65006876009813923e-11
++grid 13 13 12 9.70110729404248434e-21
++grid 14 13 12 2.15147102525634488e-07
++grid 12 14 12 -2.15147183959291140e-07
++grid 13 14 12 -2.15147102525634435e-07
++hab 0 0 0.000000000000000000000e+00
++hab 0 1 0.000000000000000000000e+00
++hab 0 2 0.000000000000000000000e+00
++hab 0 3 0.000000000000000000000e+00
++hab 0 4 8.66484224459202683e-04
++hab 0 5 -1.55150897114367950e-17
++hab 0 6 3.72765911998162060e-07
++hab 0 7 -8.66484224459549736e-04
++hab 0 8 -3.72765911956334620e-07
++hab 0 9 -2.42242033088843371e-17
++force_a 7.71864847677338067e-02 7.71864847526179676e-02 -6.17630583813686300e+01
++force_b 0.000000000000000000000e+00 0.000000000000000000000e+00 0.000000000000000000000e+00
++virial 0 1.43349772182604312e+02 -4.99270884149717501e-09 -1.31207490063370502e-05
++virial 1 -4.99195926895821818e-09 1.43349772182595984e+02 -1.31207490079763435e-05
++virial 2 -9.02472163766837067e-03 -9.02472163665802782e-03 1.18475015800590313e+01
++#THE_END
+diff --git a/src/mp2_eri_gpw.F b/src/mp2_eri_gpw.F
+index f37fab63e..ea938d31d 100644
+--- a/src/mp2_eri_gpw.F
++++ b/src/mp2_eri_gpw.F
+@@ -290,7 +290,7 @@ CONTAINS
+                igrid_level = gaussian_gridlevel(pw_env_sub%gridlevel_info, MINVAL(zeta(:, iset)))
+                use_subpatch = .NOT. ALL(rs_v(igrid_level)%desc%perd == 1)
+ 
+-               IF (map_gaussian_here(rs_v(igrid_level), cell%h_inv, ra, &
++               IF (map_gaussian_here(rs_v(igrid_level), ra, &
+                                      offset, para_env_sub%num_pe, para_env_sub%mepos)) THEN
+                   DO ipgf = 1, npgfa(iset)
+                      sgfa = first_sgfa(1, iset)
+@@ -653,7 +653,7 @@ CONTAINS
+             map_it_here = .FALSE.
+             use_subpatch = .NOT. ALL(rs_v(igrid_level)%desc%perd == 1)
+ 
+-            IF (map_gaussian_here(rs_v(igrid_level), cell%h_inv, ra, offset, para_env_sub%num_pe, para_env_sub%mepos)) THEN
++            IF (map_gaussian_here(rs_v(igrid_level), ra, offset, para_env_sub%num_pe, para_env_sub%mepos)) THEN
+                DO ipgf = 1, npgfa(iset)
+                   na1 = (ipgf - 1)*ncoset(la_max(iset)) + 1
+                   na2 = ipgf*ncoset(la_max(iset))
+@@ -886,7 +886,7 @@ CONTAINS
+             igrid_level = gaussian_gridlevel(pw_env_sub%gridlevel_info, MINVAL(zeta(:, iset)))
+             use_subpatch = .NOT. ALL(rs_v(igrid_level)%desc%perd == 1)
+ 
+-            IF (map_gaussian_here(rs_v(igrid_level), cell%h_inv, ra, offset, para_env_sub%num_pe, para_env_sub%mepos)) THEN
++            IF (map_gaussian_here(rs_v(igrid_level), ra, offset, para_env_sub%num_pe, para_env_sub%mepos)) THEN
+                DO ipgf = 1, npgfa(iset)
+                   na1 = (ipgf - 1)*ncoset(la_max(iset)) + 1
+                   na2 = ipgf*ncoset(la_max(iset))
+diff --git a/src/pw/cube_utils.F b/src/pw/cube_utils.F
+index 3519d854f..c011809de 100644
+--- a/src/pw/cube_utils.F
++++ b/src/pw/cube_utils.F
+@@ -18,7 +18,8 @@
+ MODULE cube_utils
+ 
+    USE kinds,                           ONLY: dp
+-   USE realspace_grid_types,            ONLY: realspace_grid_desc_type
++   USE realspace_grid_types,            ONLY: cube_center_index,&
++                                              realspace_grid_desc_type
+ #include "../base/base_uses.f90"
+ 
+    IMPLICIT NONE
+@@ -75,7 +76,7 @@ CONTAINS
+ 
+       zetp = zeta + zetb
+       rp(:) = ra(:) + zetb/zetp*rab(:)
+-      cube_center(:) = FLOOR(MATMUL(rs_desc%dh_inv, rp))
++      cube_center(:) = cube_center_index(rs_desc, rp)
+ 
+    END SUBROUTINE compute_cube_center
+ 
+diff --git a/src/pw/pw_grids.F b/src/pw/pw_grids.F
+index 5b24d926e..585f407d7 100644
+--- a/src/pw/pw_grids.F
++++ b/src/pw/pw_grids.F
+@@ -645,9 +645,7 @@ CONTAINS
+       pw_grid%dh_inv(2, :) = cell_h_inv(2, :)*REAL(pw_grid%npts(2), KIND=dp)
+       pw_grid%dh_inv(3, :) = cell_h_inv(3, :)*REAL(pw_grid%npts(3), KIND=dp)
+ 
+-      ! The grid routines for orthorhombic cells assume that the cell vectors point along +x, +y and +z.
+-      IF ((cell_hmat(1, 1) > 0.0_dp) .AND. (cell_hmat(2, 2) > 0.0_dp) .AND. (cell_hmat(3, 3) > 0.0_dp) .AND. &
+-          (cell_hmat(1, 2) == 0.0_dp) .AND. (cell_hmat(1, 3) == 0.0_dp) .AND. &
++      IF ((cell_hmat(1, 2) == 0.0_dp) .AND. (cell_hmat(1, 3) == 0.0_dp) .AND. &
+           (cell_hmat(2, 1) == 0.0_dp) .AND. (cell_hmat(2, 3) == 0.0_dp) .AND. &
+           (cell_hmat(3, 1) == 0.0_dp) .AND. (cell_hmat(3, 2) == 0.0_dp)) THEN
+          pw_grid%orthorhombic = .TRUE.
+diff --git a/src/pw/realspace_grid_types.F b/src/pw/realspace_grid_types.F
+index 1588c4575..e249b16ad 100644
+--- a/src/pw/realspace_grid_types.F
++++ b/src/pw/realspace_grid_types.F
+@@ -67,7 +67,8 @@ MODULE realspace_grid_types
+              rs_grid_locate_rank, &
+              rs_grid_max_ngpts, &
+              rs_grid_mult_and_add, &
+-             map_gaussian_here
++             map_gaussian_here, &
++             cube_center_index
+ 
+    INTEGER, PARAMETER, PUBLIC               :: rsgrid_distributed = 0, &
+                                                rsgrid_replicated = 1, &
+@@ -2114,16 +2115,14 @@ CONTAINS
+ ! **************************************************************************************************
+ !> \brief ...
+ !> \param rs_grid ...
+-!> \param h_inv ...
+ !> \param ra ...
+ !> \param offset ...
+ !> \param group_size ...
+ !> \param my_pos ...
+ !> \return ...
+ ! **************************************************************************************************
+-   PURE LOGICAL FUNCTION map_gaussian_here(rs_grid, h_inv, ra, offset, group_size, my_pos) RESULT(res)
++   PURE LOGICAL FUNCTION map_gaussian_here(rs_grid, ra, offset, group_size, my_pos) RESULT(res)
+       TYPE(realspace_grid_type), INTENT(IN)              :: rs_grid
+-      REAL(KIND=dp), DIMENSION(3, 3), INTENT(IN)         :: h_inv
+       REAL(KIND=dp), DIMENSION(3), INTENT(IN)            :: ra
+       INTEGER, INTENT(IN), OPTIONAL                      :: offset, group_size, my_pos
+ 
+@@ -2132,9 +2131,9 @@ CONTAINS
+       res = .FALSE.
+ 
+       IF (.NOT. ALL(rs_grid%desc%perd == 1)) THEN
++         tp(:) = cube_center_index(rs_grid%desc, ra)
+          DO dir = 1, 3
+             ! bounds of local grid (i.e. removing the 'wings'), if periodic
+-            tp(dir) = FLOOR(DOT_PRODUCT(h_inv(dir, :), ra)*rs_grid%desc%npts(dir))
+             tp(dir) = MODULO(tp(dir), rs_grid%desc%npts(dir))
+             IF (rs_grid%desc%perd(dir) /= 1) THEN
+                lb(dir) = rs_grid%lb_local(dir) + rs_grid%desc%border
+@@ -2158,4 +2157,32 @@ CONTAINS
+ 
+    END FUNCTION map_gaussian_here
+ 
++! **************************************************************************************************
++!> \brief Grid point i such that the center of a Gaussian lies between i and i + 1. On a grid point,
++!>        i is the point itself for a cell vector along +x, +y or +z and the point before for -x, -y
++!>        or -z. It has to be the same i as from grid_cube_center in grid/common/grid_sphere_cache.h,
++!>        otherwise the Gaussian may not fit into the local part of a distributed grid.
++!> \param desc ...
++!> \param rp center of the Gaussian in Cartesian coordinates
++!> \return ...
++! **************************************************************************************************
++   PURE FUNCTION cube_center_index(desc, rp) RESULT(res)
++      TYPE(realspace_grid_desc_type), INTENT(IN)         :: desc
++      REAL(KIND=dp), DIMENSION(3), INTENT(IN)            :: rp
++      INTEGER, DIMENSION(3)                              :: res
++
++      INTEGER                                            :: dir
++      REAL(KIND=dp), DIMENSION(3)                        :: center
++
++      ! in units of the grid vectors
++      center(:) = MATMUL(desc%dh_inv, rp)
++      res(:) = FLOOR(center)
++      IF (desc%orthorhombic) THEN
++         DO dir = 1, 3
++            IF (desc%dh(dir, dir) < 0.0_dp) res(dir) = CEILING(center(dir)) - 1
++         END DO
++      END IF
++
++   END FUNCTION cube_center_index
++
+ END MODULE realspace_grid_types
+diff --git a/src/pw/rs_methods.F b/src/pw/rs_methods.F
+index 47fe96c66..af786db00 100644
+--- a/src/pw/rs_methods.F
++++ b/src/pw/rs_methods.F
+@@ -303,7 +303,8 @@ CONTAINS
+ 
+       CALL timeset(routineN, handle)
+ 
+-      IF (.NOT. pw_grid%orthorhombic) THEN
++      IF (.NOT. pw_grid%orthorhombic .OR. &
++          ANY([pw_grid%dh(1, 1), pw_grid%dh(2, 2), pw_grid%dh(3, 3)] < 0.0_dp)) THEN
+          CALL cp_abort(__LOCATION__, &
+                        "The Dirichlet and dielectric regions of the implicit Poisson solver are "// &
+                        "implemented only for cell vectors A, B, C along +x, +y, +z.")
+diff --git a/src/qs_cneo_ggrid.F b/src/qs_cneo_ggrid.F
+index ecc0d8c0f..61c5e77ee 100644
+--- a/src/qs_cneo_ggrid.F
++++ b/src/qs_cneo_ggrid.F
+@@ -193,7 +193,7 @@ CONTAINS
+                               zetp = zeta(ipgf, iset) + zeta(jpgf, jset)
+                               igrid_level = gaussian_gridlevel(gridlevel_info, zetp)
+                               rs_grid => rs_rho(igrid_level)
+-                              map_it2(ipgf, jpgf) = map_gaussian_here(rs_grid, cell%h_inv, ra, offset, group_size, my_pos)
++                              map_it2(ipgf, jpgf) = map_gaussian_here(rs_grid, ra, offset, group_size, my_pos)
+                            END DO
+                         END DO
+                         ! skip empty sets (not uncommon for soft nuclear basis)
+@@ -474,7 +474,7 @@ CONTAINS
+                            zetp = zeta(ipgf, iset) + zeta(jpgf, jset)
+                            igrid_level = gaussian_gridlevel(gridlevel_info, zetp)
+                            rs_grid => rs_rho(igrid_level)
+-                           map_it2(ipgf, jpgf) = map_gaussian_here(rs_grid, cell%h_inv, ra, offset, group_size, my_pos)
++                           map_it2(ipgf, jpgf) = map_gaussian_here(rs_grid, ra, offset, group_size, my_pos)
+                         END DO
+                      END DO
+                      ! skip empty sets (not uncommon for soft nuclear basis)
+diff --git a/src/qs_collocate_density.F b/src/qs_collocate_density.F
+index 68bf35538..baac21491 100644
+--- a/src/qs_collocate_density.F
++++ b/src/qs_collocate_density.F
+@@ -632,7 +632,7 @@ CONTAINS
+                DO ipgf = 1, npgfa(iset)
+                   igrid_level = gaussian_gridlevel(gridlevel_info, zeta(ipgf, iset))
+                   rs_grid => rs_rho(igrid_level)
+-                  map_it(ipgf) = map_gaussian_here(rs_grid, cell%h_inv, ra, offset, group_size, my_pos)
++                  map_it(ipgf) = map_gaussian_here(rs_grid, ra, offset, group_size, my_pos)
+                END DO
+                offset = offset + 1
+ 
+@@ -711,7 +711,7 @@ CONTAINS
+                            zetp = zeta(ipgf, iset) + zeta(jpgf, jset)
+                            igrid_level = gaussian_gridlevel(gridlevel_info, zetp)
+                            rs_grid => rs_rho(igrid_level)
+-                           map_it2(ipgf, jpgf) = map_gaussian_here(rs_grid, cell%h_inv, ra, offset, group_size, my_pos)
++                           map_it2(ipgf, jpgf) = map_gaussian_here(rs_grid, ra, offset, group_size, my_pos)
+                         END DO
+                      END DO
+                      offset = offset + 1
+@@ -2539,7 +2539,7 @@ CONTAINS
+                   scale = 1.0_dp
+                   igrid_level = gaussian_gridlevel(gridlevel_info, zeta(ipgf, iset))
+ 
+-                  IF (map_gaussian_here(rs_rho(igrid_level), cell%h_inv, ra, offset, group_size, my_pos)) THEN
++                  IF (map_gaussian_here(rs_rho(igrid_level), ra, offset, group_size, my_pos)) THEN
+                      radius = exp_radius_very_extended(la_min=la_min(iset), la_max=la_max(iset), &
+                                                        lb_min=0, lb_max=0, ra=ra, rb=ra, rp=ra, &
+                                                        zetp=zeta(ipgf, iset), eps=eps_rho_rspace, &
+@@ -2777,7 +2777,7 @@ CONTAINS
+                scale = 1.0_dp
+                igrid_level = gaussian_gridlevel(gridlevel_info, zeta(ipgf, iset))
+ 
+-               IF (map_gaussian_here(rs_rho(igrid_level), cell%h_inv, ra, offset, group_size, my_pos)) THEN
++               IF (map_gaussian_here(rs_rho(igrid_level), ra, offset, group_size, my_pos)) THEN
+                   radius = exp_radius_very_extended(la_min=la_min(iset), la_max=la_max(iset), &
+                                                     lb_min=0, lb_max=0, ra=ra, rb=ra, rp=ra, &
+                                                     zetp=zeta(ipgf, iset), eps=eps_rho_rspace, &
+diff --git a/src/qs_integrate_potential_single.F b/src/qs_integrate_potential_single.F
+index d447dc0f8..25749944e 100644
+--- a/src/qs_integrate_potential_single.F
++++ b/src/qs_integrate_potential_single.F
+@@ -1020,7 +1020,7 @@ CONTAINS
+                DO ipgf = 1, npgfa(iset)
+                   igrid_level = gaussian_gridlevel(gridlevel_info, zeta(ipgf, iset))
+                   rs_grid => rs_v(igrid_level)
+-                  map_it(ipgf) = map_gaussian_here(rs_grid, cell%h_inv, ra, offset, group_size, my_pos)
++                  map_it(ipgf) = map_gaussian_here(rs_grid, ra, offset, group_size, my_pos)
+                END DO
+                offset = offset + 1
+                !
+@@ -1221,7 +1221,7 @@ CONTAINS
+                         zetp = zeta(ipgf, iset) + zeta(jpgf, jset)
+                         igrid_level = gaussian_gridlevel(gridlevel_info, zetp)
+                         rs_grid => rs_v(igrid_level)
+-                        map_it2(ipgf, jpgf) = map_gaussian_here(rs_grid, cell%h_inv, ra, offset, group_size, my_pos)
++                        map_it2(ipgf, jpgf) = map_gaussian_here(rs_grid, ra, offset, group_size, my_pos)
+                      END DO
+                   END DO
+                   offset = offset + 1
+@@ -1441,7 +1441,7 @@ CONTAINS
+                igrid_level = gaussian_gridlevel(gridlevel_info, zeta(ipgf, iset))
+                rs_grid => rs_v(igrid_level)
+ 
+-               IF (map_gaussian_here(rs_grid, cell%h_inv, ra, offset, group_size, my_pos)) THEN
++               IF (map_gaussian_here(rs_grid, ra, offset, group_size, my_pos)) THEN
+                   radius = exp_radius_very_extended(la_min=la_min(iset), la_max=la_max(iset), &
+                                                     lb_min=0, lb_max=0, ra=ra, rb=ra, rp=ra, &
+                                                     zetp=zeta(ipgf, iset), eps=eps_rho_rspace, &
+diff --git a/src/rpa_im_time_force_methods.F b/src/rpa_im_time_force_methods.F
+index 91106001b..d367d1a35 100644
+--- a/src/rpa_im_time_force_methods.F
++++ b/src/rpa_im_time_force_methods.F
+@@ -2429,7 +2429,7 @@ CONTAINS
+ 
+                   ! The last three parameters are used to check whether a given function is within the own range.
+                   ! Here, it is always the case, so let's enforce it because mod(0, 1)==0
+-                  IF (map_gaussian_here(rs_v(igrid_level), cell%h_inv, ra, 0, 1, 0)) THEN
++                  IF (map_gaussian_here(rs_v(igrid_level), ra, 0, 1, 0)) THEN
+                      DO ipgf = 1, npgfa(iset)
+                         o1 = (ipgf - 1)*ncoset(la_max(iset))
+                         igrid_level = gaussian_gridlevel(pw_env_ext%gridlevel_info, zeta(ipgf, iset))

@@ -1,6 +1,6 @@
 # CP2K: wrong energy for rectangular cells with vectors in negative directions
 
-Benchmark for the CP2K pull request https://github.com/cp2k/cp2k/pull/7579. Cells with axes in another order, skew cells and hexagonal cells are in the folder [other_cells](other_cells). The GPU part of the change is now a pull request of its own; its calculations are in the folder [grid_gpu_context](grid_gpu_context).
+Benchmark for the CP2K pull request https://github.com/cp2k/cp2k/pull/7579. Cells with axes in another order, skew cells and hexagonal cells are in the folder [other_cells](other_cells). The GPU part of the change is now a pull request of its own; its calculations are in the folder [grid_gpu_context](grid_gpu_context). The correction of the loop bounds that replaces both is in the folder [grid_loop_bounds](grid_loop_bounds).
 
 ## Issue
 
