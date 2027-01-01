@@ -1,0 +1,19 @@
+Positive vectors, M = current CP2K master, G = only the GPU pull request, four alternating runs (s)
+AlHO2 M grid_collocate_task_list: 1.453 1.477 1.463 1.462 
+AlHO2 M grid_integrate_task_list: 1.013 1.021 1.022 1.013 
+AlHO2 M CP2K: 6.624 6.598 6.690 8.984 
+AlHO2 G grid_collocate_task_list: 1.476 1.452 1.475 1.464 
+AlHO2 G grid_integrate_task_list: 1.026 1.017 1.017 1.013 
+AlHO2 G CP2K: 11.981 6.547 9.490 6.406 
+K2PdF4 M grid_collocate_task_list: 1.605 1.601 1.599 1.599 
+K2PdF4 M grid_integrate_task_list: 1.522 1.529 1.537 1.519 
+K2PdF4 M CP2K: 11.541 10.930 12.149 9.195 
+K2PdF4 G grid_collocate_task_list: 1.622 1.606 1.596 1.603 
+K2PdF4 G grid_integrate_task_list: 1.544 1.541 1.510 1.527 
+K2PdF4 G CP2K: 13.643 11.163 9.189 10.117 
+CuGeO3 M grid_collocate_task_list: 3.203 3.153 3.189 3.195 
+CuGeO3 M grid_integrate_task_list: 2.788 2.778 2.844 2.821 
+CuGeO3 M CP2K: 25.305 18.182 20.813 15.749 
+CuGeO3 G grid_collocate_task_list: 3.197 3.197 3.208 3.193 
+CuGeO3 G grid_integrate_task_list: 2.769 2.839 2.764 2.814 
+CuGeO3 G CP2K: 19.719 18.343 21.779 25.938 
