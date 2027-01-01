@@ -24,3 +24,5 @@ With positive vectors, all calculations converge in all four versions. The remai
 `outputs/grid_unittest_before_after.txt`: grid unit test with the new task `general_negative_xy.task`. On the GPU, it fails with the current CP2K master and passes with the pull request.
 
 Run time of the two changed GPU routines with positive vectors, current CP2K master / GPU pull request, mean of four alternating runs: AlHO2: collocate 1.46 / 1.47 s, integrate 1.02 / 1.02 s; K2PdF4: collocate 1.60 / 1.61 s, integrate 1.53 / 1.53 s; CuGeO3: collocate 3.19 / 3.20 s, integrate 2.81 / 2.80 s (`outputs/repeated_timings.txt`). The total times scatter more, because other users share the node. Sum of the CP2K times of the seven monolayers, one run each on a shared node (s): positive vectors: current_cp2k_master 78.1, only_pr7579 84.3, only_gpu_pull_request 85.1, both 81.8; negative vectors: both 96.8.
+
+Sum over the seven monolayers in `outputs/both`, negative against positive vectors (s): `grid_collocate_task_list` 20.1 against 12.4, `grid_integrate_task_list` 22.5 against 11.0, total 96.8 against 81.8. Negative vectors need the general routines.
