@@ -1,0 +1,2 @@
+srun: error: plugin_load_from_file: dlopen(/opt/software/slurm/26.05.7-1/lib/slurm/http_parser_libhttp_parser.so): libhttp_parser.so.2: cannot open shared object file: No such file or directory
+srun: error: Couldn't load specified plugin name for http_parser/libhttp_parser: Dlopen of plugin file failed

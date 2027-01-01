@@ -1,0 +1,166 @@
+srun: error: plugin_load_from_file: dlopen(/opt/software/slurm/26.05.7-1/lib/slurm/http_parser_libhttp_parser.so): libhttp_parser.so.2: cannot open shared object file: No such file or directory
+srun: error: Couldn't load specified plugin name for http_parser/libhttp_parser: Dlopen of plugin file failed
+ERROR: "cudaErrorIllegalAddress" at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/grid/gpu/../../offload/offload_runtime.h:332
+
+Program received signal SIGABRT: Process abort signal.
+
+Backtrace for this error:
+ERROR: "cudaErrorIllegalAddress" at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/grid/gpu/../../offload/offload_runtime.h:332
+
+Program received signal SIGABRT: Process abort signal.
+
+Backtrace for this error:
+ERROR: "cudaErrorIllegalAddress" at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/grid/gpu/../../offload/offload_runtime.h:332
+
+Program received signal SIGABRT: Process abort signal.
+
+Backtrace for this error:
+ERROR: "cudaErrorIllegalAddress" at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/grid/gpu/../../offload/offload_runtime.h:332
+
+Program received signal SIGABRT: Process abort signal.
+
+Backtrace for this error:
+#0  0x14b51f346b2f in ???
+#1  0x14b51f39434c in ???
+#2  0x14b51f346a85 in ???
+#3  0x14b51f330872 in ???
+#4  0x14b58a8e3c98 in ???
+#5  0x14b58a828272 in grid_collocate_task_list
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/grid/grid_task_list.c:333
+#6  0x14b5872aa378 in __grid_api_MOD_grid_collocate_task_list
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/grid/grid_api.F:1010
+#7  0x14b587efcfe4 in __qs_collocate_density_MOD_calculate_rho_elec
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_collocate_density.F:1647
+#8  0x14b5885bbe83 in qs_rho_update_rho_low
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_rho_methods.F:565
+#9  0x14b5885bbe83 in __qs_rho_methods_MOD_qs_rho_update_rho
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_rho_methods.F:456
+#10  0x14b588631a22 in scf_env_initial_rho_setup
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_scf_initialization.F:1495
+#11  0x14b5886344c8 in init_scf_run
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_scf_initialization.F:1320
+#12  0x14b588636e50 in __qs_scf_initialization_MOD_qs_scf_env_initialize
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_scf_initialization.F:240
+#13  0x14b58862c3e4 in __qs_scf_MOD_scf
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_scf.F:332
+#14  0x14b587feacc1 in __qs_energy_MOD_qs_energies
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_energy.F:149
+#15  0x14b587209161 in __force_env_methods_MOD_force_env_calc_energy_force
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/force_env_methods.F:309
+#16  0x14b58a20e17b in cp2k_run
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/start/cp2k_runs.F:346
+#17  0x14b58a20fbe4 in __cp2k_runs_MOD_run_input
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/start/cp2k_runs.F:969
+#18  0x4041c3 in cp2k
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/start/cp2k.F:408
+#19  0x4022ee in main
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/start/cp2k.F:44
+#0  0x148d486b4b2f in ???
+#1  0x148d4870234c in ???
+#2  0x148d486b4a85 in ???
+#3  0x148d4869e872 in ???
+#4  0x148db3c51c98 in ???
+#5  0x148db3b96272 in grid_collocate_task_list
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/grid/grid_task_list.c:333
+#6  0x148db0618378 in __grid_api_MOD_grid_collocate_task_list
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/grid/grid_api.F:1010
+#7  0x148db126afe4 in __qs_collocate_density_MOD_calculate_rho_elec
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_collocate_density.F:1647
+#8  0x148db1929e83 in qs_rho_update_rho_low
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_rho_methods.F:565
+#9  0x148db1929e83 in __qs_rho_methods_MOD_qs_rho_update_rho
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_rho_methods.F:456
+#10  0x148db199fa22 in scf_env_initial_rho_setup
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_scf_initialization.F:1495
+#11  0x148db19a24c8 in init_scf_run
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_scf_initialization.F:1320
+#12  0x148db19a4e50 in __qs_scf_initialization_MOD_qs_scf_env_initialize
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_scf_initialization.F:240
+#13  0x148db199a3e4 in __qs_scf_MOD_scf
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_scf.F:332
+#14  0x148db1358cc1 in __qs_energy_MOD_qs_energies
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_energy.F:149
+#15  0x148db0577161 in __force_env_methods_MOD_force_env_calc_energy_force
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/force_env_methods.F:309
+#16  0x148db357c17b in cp2k_run
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/start/cp2k_runs.F:346
+#17  0x148db357dbe4 in __cp2k_runs_MOD_run_input
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/start/cp2k_runs.F:969
+#18  0x4041c3 in cp2k
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/start/cp2k.F:408
+#19  0x4022ee in main
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/start/cp2k.F:44
+#0  0x14a92e7a6b2f in ???
+#1  0x14a92e7f434c in ???
+#2  0x14a92e7a6a85 in ???
+#3  0x14a92e790872 in ???
+#4  0x14a999d43c98 in ???
+#5  0x14a999c88272 in grid_collocate_task_list
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/grid/grid_task_list.c:333
+#6  0x14a99670a378 in __grid_api_MOD_grid_collocate_task_list
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/grid/grid_api.F:1010
+#7  0x14a99735cfe4 in __qs_collocate_density_MOD_calculate_rho_elec
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_collocate_density.F:1647
+#8  0x14a997a1be83 in qs_rho_update_rho_low
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_rho_methods.F:565
+#9  0x14a997a1be83 in __qs_rho_methods_MOD_qs_rho_update_rho
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_rho_methods.F:456
+#10  0x14a997a91a22 in scf_env_initial_rho_setup
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_scf_initialization.F:1495
+#11  0x14a997a944c8 in init_scf_run
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_scf_initialization.F:1320
+#12  0x14a997a96e50 in __qs_scf_initialization_MOD_qs_scf_env_initialize
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_scf_initialization.F:240
+#13  0x14a997a8c3e4 in __qs_scf_MOD_scf
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_scf.F:332
+#14  0x14a99744acc1 in __qs_energy_MOD_qs_energies
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_energy.F:149
+#15  0x14a996669161 in __force_env_methods_MOD_force_env_calc_energy_force
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/force_env_methods.F:309
+#16  0x14a99966e17b in cp2k_run
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/start/cp2k_runs.F:346
+#17  0x14a99966fbe4 in __cp2k_runs_MOD_run_input
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/start/cp2k_runs.F:969
+#18  0x4041c3 in cp2k
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/start/cp2k.F:408
+#19  0x4022ee in main
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/start/cp2k.F:44
+#0  0x151943cc4b2f in ???
+#1  0x151943d1234c in ???
+#2  0x151943cc4a85 in ???
+#3  0x151943cae872 in ???
+#4  0x1519af261c98 in ???
+#5  0x1519af1a6272 in grid_collocate_task_list
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/grid/grid_task_list.c:333
+#6  0x1519abc28378 in __grid_api_MOD_grid_collocate_task_list
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/grid/grid_api.F:1010
+#7  0x1519ac87afe4 in __qs_collocate_density_MOD_calculate_rho_elec
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_collocate_density.F:1647
+#8  0x1519acf39e83 in qs_rho_update_rho_low
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_rho_methods.F:565
+#9  0x1519acf39e83 in __qs_rho_methods_MOD_qs_rho_update_rho
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_rho_methods.F:456
+#10  0x1519acfafa22 in scf_env_initial_rho_setup
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_scf_initialization.F:1495
+#11  0x1519acfb24c8 in init_scf_run
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_scf_initialization.F:1320
+#12  0x1519acfb4e50 in __qs_scf_initialization_MOD_qs_scf_env_initialize
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_scf_initialization.F:240
+#13  0x1519acfaa3e4 in __qs_scf_MOD_scf
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_scf.F:332
+#14  0x1519ac968cc1 in __qs_energy_MOD_qs_energies
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/qs_energy.F:149
+#15  0x1519abb87161 in __force_env_methods_MOD_force_env_calc_energy_force
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/force_env_methods.F:309
+#16  0x1519aeb8c17b in cp2k_run
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/start/cp2k_runs.F:346
+#17  0x1519aeb8dbe4 in __cp2k_runs_MOD_run_input
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/start/cp2k_runs.F:969
+#18  0x4041c3 in cp2k
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/start/cp2k.F:408
+#19  0x4022ee in main
+	at /scratch/project/112_grid_gpu_cell_vectors/src_R/src/start/cp2k.F:44
+--------------------------------------------------------------------------
+prterun noticed that process rank 2 with PID 1479348 on node node exited on
+signal 6 (Aborted).
+--------------------------------------------------------------------------

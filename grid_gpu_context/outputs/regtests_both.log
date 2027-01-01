@@ -1,0 +1,241 @@
+*************************** Testing started ****************************
+
+----------------------------- Settings ---------------------------------
+MPI ranks:      2
+OpenMP threads: 1
+GPU devices:    1
+Workers:        8
+Timeout [s]:    150
+Work base dir:  /tmp/reg_RG/TEST-2027-01-01_10-59-36
+MPI exec:       mpiexec -n {N} --bind-to none
+Smoke test:     False
+Valgrind:       False
+Keepalive:      False
+Flag slow:      False
+Debug:          False
+Binary dir:     /scratch/project/112_grid_gpu_cell_vectors/runtime_gridctx_RG
+CP2K data dir:  /scratch/project/112_grid_gpu_cell_vectors/src_G/data
+VERSION:        psmp
+Flags:          omp,libint,fftw3,libxc,no_offload_libxc,parallel,scalapack,dbcsr_acc,spglib,openblas,offload_cuda,no_offload_ewald,cusolver,libwignernj
+------------------------------------------------------------------------
+Copying test files ... done
+Skipping QS/regtest-prokyon because its requirements are not satisfied.
+Skipping QMMM/QS/regtest-mpi because its requirements are not satisfied.
+Skipping QS/regtest-libgint because its requirements are not satisfied.
+Skipping MIMIC/regtest-qmmm because its requirements are not satisfied.
+Skipping TMC/regtest_ana_on_the_fly because its requirements are not satisfied.
+Skipping QS/regtest-dlaf because its requirements are not satisfied.
+Skipping QS/regtest-dlaf-2 because its requirements are not satisfied.
+Skipping QS/regtest-openpmd because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-cuda because its requirements are not satisfied.
+Skipping QS/regtest-pexsi because its requirements are not satisfied.
+Skipping Fist/regtest-deepmd because its requirements are not satisfied.
+Skipping Fist/regtest-quip because its requirements are not satisfied.
+Skipping QS/regtest-skala-cuda because its requirements are not satisfied.
+Skipping QS/regtest-ec because its requirements are not satisfied.
+Skipping xTB/regtest-gfn0-m1 because its requirements are not satisfied.
+Skipping xTB/regtest-gfn0-m3 because its requirements are not satisfied.
+Skipping xTB/regtest-gfn0-m4 because its requirements are not satisfied.
+Skipping QS/regtest-gpw-1 because its requirements are not satisfied.
+Skipping SIRIUS/regtest-1 because its requirements are not satisfied.
+Skipping QS/regtest-skala-native-gapw-base because its requirements are not satisfied.
+Skipping xTB/regtest-gfn0-m2 because its requirements are not satisfied.
+Skipping QS/regtest-skala-native-gapw-gth because its requirements are not satisfied.
+Skipping xTB/regtest-tblite-gfn2-1 because its requirements are not satisfied.
+Skipping xTB/regtest-gfn0 because its requirements are not satisfied.
+Skipping QS/regtest-libxc because its requirements are not satisfied.
+Skipping QS/regtest-gapw because its requirements are not satisfied.
+Skipping QS/regtest-gw-kpoints because its requirements are not satisfied.
+Skipping QS/regtest-dft-d4-auto-ref because its requirements are not satisfied.
+Skipping xTB/regtest-tblite-gfn1-grad because its requirements are not satisfied.
+Skipping QS/regtest-skala-native-gpw-coords because its requirements are not satisfied.
+Skipping QS/regtest-dft-vdw-corr-4 because its requirements are not satisfied.
+Skipping QS/regtest-mp2-grad-1 because its requirements are not satisfied.
+Skipping QS/regtest-skala-native-gpw-mol because its requirements are not satisfied.
+Skipping QS/regtest-skala-native-gapw-ecp because its requirements are not satisfied.
+Skipping xTB/regtest-tblite-gfn1-periodic because its requirements are not satisfied.
+Skipping QS/regtest-dft-d3-lib-ref because its requirements are not satisfied.
+Skipping QS/regtest-skala-native-gpw-mech because its requirements are not satisfied.
+Skipping QS/regtest-dft-d3bj-s-ref because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-cdft because its requirements are not satisfied.
+Skipping DFTB/regtest-scc-1-4 because its requirements are not satisfied.
+Skipping xTB/regtest-tblite-gfn2-5 because its requirements are not satisfied.
+Skipping xTB/regtest-3-spglib because its requirements are not satisfied.
+Skipping xTB/regtest-tblite-gfn2-3 because its requirements are not satisfied.
+Skipping QS/regtest-dft-d3bj-lib-ref because its requirements are not satisfied.
+Skipping QS/regtest-smeagol-2 because its requirements are not satisfied.
+Skipping xTB/regtest-tblite-gfn2-2 because its requirements are not satisfied.
+Skipping QS/regtest-skala-native-gapw-ae-kp because its requirements are not satisfied.
+Skipping xTB/regtest-tblite-gfn1 because its requirements are not satisfied.
+Skipping QS/regtest-dft-d3-s-ref because its requirements are not satisfied.
+Skipping QS/regtest-elpa because its requirements are not satisfied.
+Skipping xTB/regtest-tblite-gfn2-4 because its requirements are not satisfied.
+Skipping QS/regtest-gapw-lsroks-skala because its requirements are not satisfied.
+Skipping xTB/regtest-tblite-ipea1 because its requirements are not satisfied.
+Skipping QS/regtest-elpa-qr because its requirements are not satisfied.
+Skipping QS/regtest-rpa-sigma because its requirements are not satisfied.
+Skipping QS/regtest-pao-5 because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-api because its requirements are not satisfied.
+Skipping LIBTEST/libvori because its requirements are not satisfied.
+Skipping LIBTEST/libbqb because its requirements are not satisfied.
+Skipping QS/regtest-as-ensemble because its requirements are not satisfied.
+Skipping xTB/regtest-stda because its requirements are not satisfied.
+Skipping xTB/regtest-gfn0-d because its requirements are not satisfied.
+Skipping QS/regtest-as-fci because its requirements are not satisfied.
+Skipping QS/regtest-trexio because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-gapw-gth because its requirements are not satisfied.
+Skipping QS/regtest-as-qcschema because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-gradients because its requirements are not satisfied.
+Skipping Fist/regtest-ace because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-gapw-ecp because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-api-debug because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-gapw-base because its requirements are not satisfied.
+Skipping QS/regtest-rtbse-gxac because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-model because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-gpw-nlcc because its requirements are not satisfied.
+Skipping QS/regtest-gapw-lsroks-gauxc-pbe because its requirements are not satisfied.
+Skipping Fist/regtest-nequip because its requirements are not satisfied.
+Skipping QS/regtest-gauxc-skala because its requirements are not satisfied.
+Skipping QS/regtest-trexio-2 because its requirements are not satisfied.
+Skipping Fist/regtest-allegro because its requirements are not satisfied.
+Skipping QMMM/xTB/regtest-tblite because its requirements are not satisfied.
+Skipping QS/regtest-eht-guess because its requirements are not satisfied.
+Skipping QS/regtest-elpa-2 because its requirements are not satisfied.
+Skipping Fist/regtest-mace because its requirements are not satisfied.
+Skipping Fist/regtest-plumed2 because its requirements are not satisfied.
+Skipping 461 test directories because of --restrictdir.
+Launched 5 test directories and 8 worker...
+
+>>> /tmp/reg_RG/TEST-2027-01-01_10-59-36/QS/regtest-corr_dipm
+    run-corr_dipm-RKS.inp                                                                  0.000202348           OK (   3.23 sec)
+    run-corr_dipm-UKS.inp                                                                 0.0002014277           OK (   4.13 sec)
+<<< /tmp/reg_RG/TEST-2027-01-01_10-59-36/QS/regtest-corr_dipm (1 of 5) done in 7.36 sec
+>>> /tmp/reg_RG/TEST-2027-01-01_10-59-36/QS/regtest-slab
+    hbn3_1h2o_ff.inp                                                                         5.2559721           OK (   4.14 sec)
+    hbn3_1h2o_ff_pyz.inp                                                                     5.2623662           OK (   2.57 sec)
+    hbn3_1h2o_dipcor_ff.inp:M017                                                             6.4239586           OK (   3.82 sec)
+    hbn3_1h2o_dipcor_ff.inp:Vacuum_level_below                                            0.0225460943           OK
+    hbn3_1h2o_dipcor_ff.inp:Vacuum_level_above                                            0.0199539898           OK
+    hbn3_1h2o_dipcor_ff_c_negative.inp:M017                                                  6.4239586           OK (   3.71 sec)
+    hbn3_1h2o_dipcor_ff_c_negative.inp:Vacuum_level_below                                 0.0225460943           OK
+    hbn3_1h2o_dipcor_ff_c_negative.inp:Vacuum_level_above                                 0.0199539898           OK
+    H2O_dipcor_c_negative.inp:E_total                                                     -17.15514615           OK (   2.84 sec)
+    H2O_dipcor_c_negative.inp:QS_atom_1_force_z                                           0.0241710774           OK
+    H2O_dipcor_c_negative.inp:Vacuum_level_below                                          -0.000772442           OK
+    H2O_dipcor_c_negative.inp:Vacuum_level_above                                          0.0108759151           OK
+    hbn3_1h2o_dipcor_ff_pyz.inp:M017                                                         5.6390041           OK (   3.38 sec)
+    hbn3_1h2o_dipcor_ff_pyz.inp:Vacuum_level_below                                        0.0397069478           OK
+    hbn3_1h2o_dipcor_ff_pyz.inp:Vacuum_level_above                                        0.0221102792           OK
+    hbn3_1h2o_ff_pyz_2dps.inp                                                                5.7047448           OK (   3.98 sec)
+<<< /tmp/reg_RG/TEST-2027-01-01_10-59-36/QS/regtest-slab (2 of 5) done in 24.43 sec
+>>> /tmp/reg_RG/TEST-2027-01-01_10-59-36/QS/regtest-nonortho
+    graphite.inp                                                                          -17.26593433           OK (   3.42 sec)
+    graphite2.inp                                                                         -21.51284043           OK (   2.40 sec)
+    graphite3.inp                                                                         -17.26593433           OK (   2.28 sec)
+    graphite-stm.inp                                                                                 -           OK (   3.33 sec)
+    graphite-lumo.inp                                                                       -14.812404           OK (   1.81 sec)
+    graph_b111.inp                                                                         216887.7285           OK (   3.07 sec)
+    graph_b111_gapw.inp                                                                    171732.3137           OK (   4.02 sec)
+    Si8_cell_vectors_non_positive.inp                                                     -31.46770185           OK (   3.37 sec)
+    Si8_cell_vectors_negative_xy.inp                                                      -31.46770185           OK (   2.26 sec)
+    H2O_cell_vectors_along_yzx.inp                                                        -17.13615931           OK (   3.03 sec)
+    H2O_cell_vectors_skew.inp                                                             -17.13628589           OK (   3.63 sec)
+    O_fcc_steep_diffuse_g.inp                                                             -12.55326079           OK (   5.07 sec)
+<<< /tmp/reg_RG/TEST-2027-01-01_10-59-36/QS/regtest-nonortho (3 of 5) done in 37.69 sec
+>>> /tmp/reg_RG/TEST-2027-01-01_10-59-36/QS/regtest-gapw-1
+    H2-xas-overlap.inp                                                                   -0.1550367578           OK (   3.50 sec)
+    H2-xas-overlap-restart.inp                                                           -0.1550367578           OK (   2.18 sec)
+    CO.inp                                                                                -110.2423313           OK (   1.54 sec)
+    CO_xastphh.inp                                                                        -100.2517107           OK (   2.13 sec)
+    CO_xastphh_r.inp                                                                      -90.51322995           OK (   1.77 sec)
+    CO_xastpfh.inp                                                                        -79.09997117           OK (   2.34 sec)
+    CH3SH_xastpfh_overlap.inp                                                             -430.5191253           OK (   7.19 sec)
+    CH3SH_xastpfh_list.inp                                                                -430.5190793           OK (   3.58 sec)
+    c8_pmix_gapw_all.inp                                                                  -302.6337674           OK (   2.35 sec)
+    c8_pmix_gapw_all_xashh.inp                                                            -297.7714164           OK (   2.03 sec)
+    c8_broy_gapw_all.inp                                                                  -302.9969251           OK (   2.44 sec)
+    c8_broy_gapw_all_xashh.inp                                                             -298.173794           OK (   4.23 sec)
+    CO_xastpfh_gsot.inp                                                                   -79.09997114           OK (   2.77 sec)
+    CO_xastpflex.inp                                                                      -104.7756481           OK (   3.24 sec)
+    CO_xastpflex_c0.3l0.7.inp                                                             -96.34991355           OK (   1.18 sec)
+    CO_xastpflex_c0.3.inp                                                                 -96.24333753           OK (   1.23 sec)
+<<< /tmp/reg_RG/TEST-2027-01-01_10-59-36/QS/regtest-gapw-1 (4 of 5) done in 43.71 sec
+>>> /tmp/reg_RG/TEST-2027-01-01_10-59-36/QS/regtest-gpw-4
+    H2O-5.inp                                                                             -17.14546536           OK (   3.64 sec)
+    H2O-6.inp                                                                             -17.14603642           OK (   1.89 sec)
+    H2-geo-1.inp                                                                           -1.10823973           OK (   2.04 sec)
+    H2-geo-2.inp                                                                          -1.123652437           OK (   4.51 sec)
+    H2-geo-3.inp                                                                          -1.123652335           OK (   4.62 sec)
+    H2-geo-4.inp                                                                          -1.091085736           OK (   9.77 sec)
+    H2-geo-5.inp                                                                          -1.151548651           OK (   5.61 sec)
+    Cu.inp                                                                                -64.51883503           OK (   1.54 sec)
+    H2O-debug-1.inp                                                                       -8.120845918           OK (   5.57 sec)
+    H2O-debug-2.inp                                                                       -16.00183627           OK (   1.60 sec)
+    H2O-debug-3.inp                                                                       -15.74262975           OK (   1.28 sec)
+    H2O-debug-4.inp                                                                       -15.74262975           OK (   1.53 sec)
+    H2O-debug-5.inp                                                                       -0.535129866           OK (   1.80 sec)
+    H2O-debug-6.inp                                                                      -0.5351259941           OK (   2.57 sec)
+    H2O-debug-7.inp:E_total                                                                -34.0112205           OK (   2.30 sec)
+    H2O-debug-7.inp:Molecular_moment_x                                                       -0.649054           OK
+    H2O-debug-8.inp                                                                      -0.4829712308           OK (   1.84 sec)
+    C8H18-dipole.inp                                                                  -0.0003031284526           OK (   1.74 sec)
+    C2H4-meta.inp                                                                         -14.34748946           OK (   1.41 sec)
+    test-pdb.inp                                                                          -115.7799696           OK (   1.35 sec)
+    H2O+SC.inp                                                                                       -           OK (   1.42 sec)
+    spin_restraint.inp                                                                    -4.638751145           OK (   2.26 sec)
+    H2O-meta_g.inp                                                                        -17.16168354           OK (   2.08 sec)
+    H2O-meta_hydro.inp                                                                    -77.65379786           OK (   1.78 sec)
+    H2O-7.inp                                                                               -17.147373           OK (   1.36 sec)
+    H2O_wavelet_free.inp                                                                  -16.59417145           OK (   2.26 sec)
+    H2O_wavelet_free2.inp                                                                 -16.58217278           OK (   2.31 sec)
+    H2O_wavelet_XY.inp                                                                    -16.58705135           OK (   2.06 sec)
+    H2O_wavelet_XZ.inp                                                                    -16.58705135           OK (   1.68 sec)
+    H2O_wavelet_YZ.inp                                                                    -16.58705135           OK (   2.12 sec)
+    NO2-EFG-1.inp                                                                         0.2895206344           OK (   1.26 sec)
+    NO2-EFG-1_yzx.inp                                                                      3.920234701           OK (   1.10 sec)
+    H2O-8.inp                                                                             -16.99998002           OK (   0.98 sec)
+    H2O-9.inp                                                                             -17.16151289           OK (   1.65 sec)
+    H.inp                                                                                -0.4034550831           OK (   0.98 sec)
+    basis_none_1.inp                                                                      -17.10979009           OK (   2.41 sec)
+    basis_none_2.inp                                                                       -17.1109803           OK (   1.34 sec)
+    cell-1.inp                                                                            -21.04965572           OK (   1.05 sec)
+    cell-2.inp                                                                            -21.04980251           OK (   1.02 sec)
+    He3_multi_ddapc.inp                                                                   -7.626884644           OK (   1.57 sec)
+    N.inp                                                                                 -9.739199224           OK (   1.60 sec)
+    N_notfixedMM.inp                                                                      -9.739199224           OK (   1.61 sec)
+    h2o-otdiag.inp                                                                        -17.09951347           OK (   1.76 sec)
+    h2o-otdiag-irac.inp                                                                   -17.10802757           OK (   1.48 sec)
+    h2o-diag.inp                                                                          -16.10105776           OK (   0.98 sec)
+    h2o-diag-sub.inp                                                                      -17.10796282           OK (   1.13 sec)
+    h2o-otdiag-lsd.inp                                                                    -12.43939517           OK (   1.48 sec)
+    H2O-extpot.inp                                                                        -17.14000272           OK (   1.63 sec)
+    H-extpot.inp                                                                          0.3675831492           OK (   0.90 sec)
+    H2O-analytic_vee.inp                                                                  -17.16508984           OK (   1.93 sec)
+    H2O-read_cube.inp                                                                     -17.16508916           OK (   1.52 sec)
+    2H2O_meta_welltemp.inp                                                                -34.16302155           OK (   1.50 sec)
+    ND3_meta_welltemp.inp                                                                 -11.80921592           OK (   1.25 sec)
+    H2O-gapw.inp                                                                          -17.13880432           OK (   1.21 sec)
+<<< /tmp/reg_RG/TEST-2027-01-01_10-59-36/QS/regtest-gpw-4 (5 of 5) done in 109.25 sec
+------------------------------- Errors ---------------------------------
+
+
+------------------------------- Timings --------------------------------
+Plot: name="timings", title="Timing Distribution", ylabel="time [s]"
+PlotPoint: name="100th_percentile", plot="timings", label="100th %ile", y=9.77, yerr=0.0
+PlotPoint: name="99th_percentile", plot="timings", label="99th %ile", y=7.48, yerr=0.0
+PlotPoint: name="98th_percentile", plot="timings", label="98th %ile", y=5.96, yerr=0.0
+PlotPoint: name="95th_percentile", plot="timings", label="95th %ile", y=4.87, yerr=0.0
+PlotPoint: name="90th_percentile", plot="timings", label="90th %ile", y=4.13, yerr=0.0
+PlotPoint: name="80th_percentile", plot="timings", label="80th %ile", y=3.43, yerr=0.0
+
+------------------------------- Summary --------------------------------
+Number of FAILED  tests 0
+Number of WRONG   tests 0
+Number of CORRECT tests 100
+Total number of   tests 100
+
+Summary: correct: 100 / 100; 2min
+Status: OK
+
+*************************** Testing ended ******************************
+REG_DONE
