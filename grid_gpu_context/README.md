@@ -2,6 +2,8 @@
 
 Calculations for the pull request with the GPU part of https://github.com/cp2k/cp2k/pull/7579 (`grid_gpu_context.patch`). Nvidia A40, CUDA 13.0, 4 MPI ranks. Inputs as in the main folder (PBE, seven monolayers of MC2D); `negative` = A and B along -x and -y, `positive` = the same lattice with positive vectors.
 
+**#7579 alone is enough**: in GPU builds, it uses the CPU grid backend for cell vectors along -x, -y or -z (`cpu_backend_in_pr7579.patch`). Outputs: `outputs/only_pr7579_with_cpu_backend/` (all seven monolayers converge to the energies of the cells with positive vectors within 0.003 meV; 111.5 s against 76.3 s in total) and `outputs/regtests_only_pr7579_with_cpu_backend.log` (100 of 100 correct). The calculations below are for the later change of the GPU code; `only_pr7579` there is #7579 without the CPU backend for these cells.
+
 - `outputs/current_cp2k_master/`: CP2K master, commit fce2e02. The seven calculations with negative vectors stop, as with only the GPU pull request.
 - `outputs/only_gpu_pull_request/`: the same commit with `grid_gpu_context.patch`
 - `outputs/only_pr7579/`: #7579 without its GPU part
